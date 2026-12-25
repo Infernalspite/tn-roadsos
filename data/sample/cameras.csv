@@ -1,0 +1,3 @@
+id,name,lat,lon,landmark,video
+C01,SYNTHETIC Market Junction camera,22.5015,77.503,market junction,videos/vtest.avi
+C02,SYNTHETIC Bypass camera,22.4602,77.5335,bypass crossing,

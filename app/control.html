@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control room: TN RoadSOS</title>
+<link rel="stylesheet" href="/app/common.css">
+<link rel="icon" href="/app/icon.svg">
+</head>
+<body class="room">
+<nav class="rail" aria-label="Main">
+  <img src="/app/icon.svg" alt="TN RoadSOS">
+  <button type="button" data-tab="live" title="Dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg></button>
+  <button type="button" data-tab="people" title="Logins" aria-label="Logins"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6.500 8-6.500s7 2 8 6.500"/></svg></button>
+  <button type="button" data-tab="audit" title="Audit log" aria-label="Audit log"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010"/></svg></button>
+  <button type="button" class="push" id="help" title="Help" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 113.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01"/></svg></button>
+  <button type="button" id="signOut" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg></button>
+</nav>
+
+<div class="app">
+<header class="top">
+  <h1>TN RoadSOS Dispatch</h1>
+  <button type="button" class="icon-button" id="help2" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 113.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01"/></svg></button>
+  <button type="button" class="icon-button" id="bell" aria-label="Accidents that need a person"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 1H4zM10 21h4"/></svg><span class="badge" id="bellCount">0</span></button>
+  <details class="usermenu">
+    <summary><span class="avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6.500 8-6.500s7 2 8 6.500"/></svg></span><span class="name" id="who"></span> ▾</summary>
+    <div class="menu">
+      <span class="small soft" id="role"></span>
+      <a href="/hospital">Hospital desk</a>
+      <a href="/">Public screen</a>
+      <a href="/timeline.csv">Timeline file</a>
+      <button type="button" data-tab="people">Logins</button>
+      <button type="button" data-tab="audit">Audit log</button>
+      <button type="button" id="signOut2">Sign out</button>
+    </div>
+  </details>
+</header>
+<div class="tabrow">
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <span class="system" id="system"><i class="dot"></i><span id="systemText">Connecting</span></span>
+</div>
+<p class="problem" id="problem" role="alert" hidden></p>
+
+<main class="view dash" id="live">
+  <aside class="alerts" id="side">
+    <div class="head">Accident alert list <button type="button" id="filterToggle" aria-label="Filters" aria-expanded="false">⋮</button></div>
+    <div class="counters" id="counters"></div>
+    <div class="filters" id="filters" hidden>
+      <select id="fDistrict" aria-label="District"></select>
+      <select id="fPriority" aria-label="Priority"></select>
+      <select id="fSource" aria-label="Source"></select>
+      <select id="fStatus" aria-label="Status"></select>
+      <select id="fRoad" aria-label="Road type"></select>
+      <select id="fDate" aria-label="Date"></select>
+      <input id="fText" type="search" placeholder="Search place or road" aria-label="Search place or road">
+    </div>
+    <div class="queue" id="queue"></div>
+    <button id="addCall" type="button">Add a 112 call</button>
+    <div id="callForm"></div>
+  </aside>
+  <section class="stage" id="board">
+    <div id="map" class="map"></div>
+    <span class="credit">Map data © OpenStreetMap contributors</span>
+    <div class="over zoom upper">
+      <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+      <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+      <button type="button" id="zoomAll" aria-label="Show all of Tamil Nadu">⌂</button>
+    </div>
+    <div class="over full"><button type="button" id="fullMap" aria-label="Full screen">⛶</button></div>
+    <div class="over legend side"><span>Colour: far from a major hospital</span><div class="ramp"></div><div class="ramp-ends"><span>near</span><span>far</span></div><span>Height: hospitals nearby</span></div>
+    <div class="actionbar" id="actbar" hidden></div>
+  </section>
+  <aside class="rightcol">
+    <section class="box"><h2>Response timeline</h2><ol class="timeline" id="steps"></ol></section>
+    <section class="box">
+      <h2>Camera near this spot</h2>
+      <div id="near"></div>
+      <label class="switch">Start a nearby camera automatically <input type="checkbox" id="autocam"></label>
+    </section>
+  </aside>
+</main>
+
+<main class="view record" id="alerts" hidden>
+  <div class="col box">
+    <div id="head"></div>
+    <div id="claims"></div>
+    <div id="hospital"></div>
+    <div id="questions"></div>
+    <p class="banner" id="unit" hidden></p>
+    <div id="alternatives"></div>
+  </div>
+  <div class="col box">
+    <div id="evidence"></div>
+    <div id="history"></div>
+  </div>
+</main>
+
+<main class="view panel" id="hospitals" hidden>
+  <div class="split">
+    <section class="box">
+      <h2>Facilities on the map</h2>
+      <div class="bignums" id="facilities"></div>
+      <table class="rank"><thead><tr><th>Rank</th><th>District</th><th class="num">Hospitals</th><th class="num">Medical college or district</th></tr></thead><tbody id="districtRank"></tbody></table>
+    </section>
+    <div class="box"><h2>Phone these next</h2>
+      <p class="small soft">Ranked by how many towns rely on each one, recent accidents nearby and how old its last check is.</p>
+      <ol class="results" id="callNext"></ol>
+    </div>
+  </div>
+  <div class="split">
+    <section class="box" id="checkCard"><h2>Record a phone check</h2><p class="soft">Choose a hospital from either list.</p></section>
+    <section class="box">
+      <h2>Hospitals on the map</h2>
+      <p class="row"><input id="hSearch" type="search" placeholder="Name of hospital" aria-label="Name of hospital">
+        <select id="hDistrict" aria-label="District"></select></p>
+      <p class="small soft" id="hCount"></p>
+      <div class="scroll"><table><thead><tr><th>Name</th><th>District</th><th>Type</th><th>Last checked</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+    </section>
+  </div>
+</main>
+
+<main class="view cctv" id="cameras" hidden>
+  <section class="video box">
+    <div class="head"><span>Camera analysis</span><select id="camPick" aria-label="Camera"></select></div>
+    <div class="screen">
+      <img id="camImg" alt="Latest analysed frame, heads and number plates blurred" hidden>
+      <p class="idle" id="camIdle"></p>
+      <span class="chip">Recorded video, not live</span>
+      <div class="hud" id="hud" hidden></div>
+    </div>
+    <div class="controls">
+      <button type="button" id="camStart">▶ Start</button>
+      <button type="button" id="camFreeze" aria-pressed="false">⏸ Freeze view</button>
+      <button type="button" id="camStop">■ Stop</button>
+      <div class="progress"><i id="camBar"></i></div>
+      <time id="camTime">00:00 / 00:00</time>
+      <button type="button" id="camPractice" class="quiet">Practice alert</button>
+    </div>
+    <p class="small soft">A camera alert waits for a person to confirm it. Speeds are in body-lengths per second: one camera view cannot give km/h.</p>
+  </section>
+  <aside class="sidecol">
+    <section class="box"><h2>Object tracking, in view now</h2><ul class="tracking" id="tracking"></ul></section>
+    <section class="box"><h2>Trajectory heatmap</h2><canvas class="pictured" id="heat" role="img" aria-label="Where things have been in the picture"></canvas></section>
+    <section class="box"><h2>Speed analysis</h2><div id="speed"></div></section>
+    <section class="box"><h2>Zone activity</h2><canvas class="pictured" id="zones" role="img" aria-label="The two busiest parts of the picture"></canvas></section>
+    <section class="box"><h2>Object types</h2><div class="donut" id="types"></div></section>
+  </aside>
+  <section class="below">
+    <div class="box"><h2>Detection statistics</h2><div class="tiles" id="detstats"></div></div>
+    <div class="box"><h2>Behaviour: longest stops, in seconds</h2><div id="stops"></div></div>
+  </section>
+</main>
+
+<main class="view trends" id="analytics" hidden>
+  <div class="col">
+    <div class="box"><h2>Accidents recorded</h2><div class="bignum"><span id="windowName"></span><b id="bigTotal"></b></div><div class="bignums" id="bigs"></div><p class="small soft">+ marks what was added in the last hour.</p></div>
+    <div class="box"><h2>District ranking</h2><table class="rank"><thead><tr><th>Rank</th><th>District</th><th class="num">Count</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+    <div class="box"><h2>Response times, median</h2><div class="bignums" id="timings"></div></div>
+  </div>
+  <section class="centrecol">
+    <p class="banner bad" id="synthetic" hidden>SYNTHETIC practice history. The ringed hotspots are invented to show the feature and are not findings.</p>
+    <div class="stage">
+      <div id="spotMap" class="map"></div>
+      <div class="over legend">Height and colour: recorded accidents around each spot<div class="ramp counts"></div><div class="ramp-ends"><span>none</span><span>4 or more</span></div></div>
+    </div>
+    <div class="slider">
+      <input type="range" id="window" min="0" max="3" value="3" aria-label="How far back to look">
+      <div><span>Last hour</span><span>6 hours</span><span>24 hours</span><span>All</span></div>
+    </div>
+  </section>
+  <div class="col">
+    <div class="box"><h2>Reports and acceptances</h2><div id="chartFlow"></div></div>
+    <div class="box"><h2>Camera alerts</h2><div id="chartCam"></div></div>
+    <div class="box"><h2>Hotspots</h2><ol class="results" id="spots"></ol><p><button id="practice" type="button"></button></p></div>
+    <div class="box"><h2>Sources and checks</h2><table><tbody id="bySource"></tbody></table></div>
+  </div>
+</main>
+
+<main class="view dash" id="coverage" hidden>
+  <div class="box">
+    <h2>Night coverage</h2>
+    <p class="row"><button id="day" type="button">Day</button><button id="night" type="button">Night</button>
+      <button id="restoreAll" type="button" class="quiet">Undo what-ifs</button></p>
+    <div class="bignum"><b id="gapCount"></b><span id="gap"></span></div>
+    <p class="small soft">Press a hospital on the map to see what happens without it.</p>
+    <p class="small soft">Red markers are large hospitals not checked by phone: nothing says their scanner works at night, so until hospitals are phone-checked day and night look the same. An estimate from map tags and an assumed road speed, not a finding.</p>
+  </div>
+  <section class="stage" style="grid-column: 2 / -1">
+    <div id="gapMap" class="map"></div>
+    <div class="over legend">Colour: distance to a hospital counted for head injuries<div class="ramp"></div><div class="ramp-ends"><span>under 4 km</span><span>over 25 km</span></div></div>
+  </section>
+</main>
+
+<main class="view panel" id="people" hidden>
+  <div class="split">
+    <section class="box"><h2>Logins</h2><table><thead><tr><th>Name</th><th>Role</th><th>District or hospital</th></tr></thead><tbody id="userRows"></tbody></table></section>
+    <form class="box" id="addUser">
+      <h2>Add a login</h2>
+      <p><input id="uName" placeholder="Name" aria-label="Name" required></p>
+      <p><input id="uPass" type="password" placeholder="Password, 8 or more" aria-label="Password" autocomplete="new-password" required></p>
+      <p><select id="uRole" aria-label="Role"><option value="dispatcher">Dispatcher</option><option value="district">District controller</option><option value="hospital">Hospital desk</option><option value="state">State controller</option></select></p>
+      <p><select id="uDistrict" aria-label="District" hidden></select></p>
+      <p><input id="uHospital" list="hospitalNames" placeholder="Hospital name" aria-label="Hospital" hidden><datalist id="hospitalNames"></datalist></p>
+      <button class="go">Add</button>
+      <p class="small soft" id="uSaid"></p>
+    </form>
+  </div>
+  <p><button id="reset" type="button" class="stop">Clear all practice incidents</button></p>
+</main>
+
+<main class="view panel" id="audit" hidden>
+  <section class="box">
+    <h2>What was done, newest first</h2>
+    <div class="scroll"><table><thead><tr><th>Time</th><th>Who</th><th>Did</th><th>On</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span id="alertState"><i class="dot"></i><span id="alertText"></span></span>
+  <span>Ambulances and hospital replies are simulated.</span>
+  <span id="phoneState"></span>
+  <span class="end" id="detectorState"></span>
+</footer>
+</div>
+
+<dialog id="helpBox">
+  <div class="in">
+    <h2 class="head">How to read this screen</h2>
+    <p><b>Red</b>: needs a person now. <b>Amber</b>: a hospital is being asked. <b>Green</b>: a hospital has accepted.</p>
+    <p>A camera alert does nothing until a person presses <b>Confirm it is real</b>.</p>
+    <p>No real hospital or ambulance is connected: press the hospital's answer yourself, or use the hospital desk.</p>
+    <p>Hospitals come from OpenStreetMap. Until one is phone-checked, its abilities are unknown: call ahead.</p>
+    <p><button type="button" id="helpClose" class="go">Close</button></p>
+  </div>
+</dialog>
+
+<script src="/app/common.js"></script>
+<script src="/app/map.js"></script>
+<script src="/app/charts.js"></script>
+<script>
+"use strict";
+window.onSignedOut = () => location.replace("/login?next=/control");
+
+// The first six sit in the row under the header; logins and the audit log sit on the left rail.
+const TABS = { live: "Dashboard", alerts: "Accident alerts", hospitals: "Facilities", cameras: "Cameras",
+  analytics: "Analytics", coverage: "Night coverage", people: "Logins", audit: "Audit log" };
+const IN_ROW = ["live", "alerts", "hospitals", "cameras", "analytics", "coverage"];
+const STATE_ONLY = ["people", "audit"];
+const LEVEL = { checked_yes: "Phone checked: can", checked_no: "Phone checked: cannot",
+  likely: "Large hospital, not checked", unknown: "Not checked" };
+const STAGE = { on_way: "on the way to the spot", at_scene: "at the spot", to_hospital: "taking them to hospital",
+  at_hospital: "at the hospital", stood_down: "called back" };
+const CAPS = { emergency: "Emergency room", ct: "CT scan", neuro: "Neurosurgeon", ortho: "Orthopaedic surgeon", surgeon: "General surgeon" };
+const EVENT = { reported: ["Alert received", "red"], also_reported: ["Another report", "red"], confirmed: ["Confirmed", "amber"],
+  rejected: ["Set aside as false", ""], ambulance: ["Ambulance sent", "amber"], questions: ["Injury noted", "amber"],
+  asked: ["Hospital asked", "amber"], accepted: ["Hospital accepted", "green"], cannot_take: ["Hospital cannot take", "red"],
+  no_hospital: ["No hospital left", "red"], turned_away: ["Turned away at the gate", "red"],
+  claim_confirmed: ["Claim confirmed", "red"], claim_dismissed: ["Claim not confirmed", ""],
+  coming: ["Coming by own vehicle", "blue"], recording: ["Recording received", ""], arrived: ["Arrived", "green"] };
+const ASK = [["breathing", "Hard to breathe, or bleeding will not stop?"], ["head", "Hit head and not fully awake?"],
+  ["bone", "Broken bone, awake?"]];
+const KIND_NAMES = [["person", "People", SERIES[2]], ["two_wheeler", "Two-wheelers", SERIES[1]], ["vehicle", "Cars, buses, trucks", SERIES[0]]];
+const NEAR_KM = 2;  // assumption: a camera this close may show the scene
+const WINDOWS = [3600, 6 * 3600, 24 * 3600, 0];
+
+let state = null, places = [], hospitals = [], police = [], districts = [], checked = {}, shapes = null, towns = [];
+let map, spotMap, gapMap, tab = "live", picked = null, calling = null;
+let period = "day", cover = null, without = new Set(), lastCentred = null;
+let camId = null, frozen = false, camSeen = null, found = null, followed = null;
+const autoStarted = new Set();
+
+const option = (value, text) => el("option", { value, textContent: text });
+const hospitalIcon = h => checked[h.id] ? "hospital_checked" : h.flags && h.flags.includes("major") ? "hospital_major" : "hospital";
+const roadType = road => /^NH/.test(road || "") ? "NH" : /^SH/.test(road || "") ? "SH" : "other";
+const minutesText = door => whole(door.minutes) + " min" + (door.source === "road" ? " by road" : " (estimate)");
+const badge = p => el("span", { className: "priority " + p, textContent: PRIORITY[p] || p });
+const short = (text, n = 34) => text.length > n ? text.slice(0, n - 1) + "…" : text;
+const count = n => n.toLocaleString("en-IN");
+const bignum = (label, value, extra) => el("div", { className: "bignum" }, el("span", { textContent: label }),
+  el("b", {}, String(value), extra || null));
+const pair = (a, b) => el("tr", {}, el("td", { textContent: a }), el("td", { className: "num", textContent: b }));
+const mmss = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+/* -- sections ------------------------------------------------------------- */
+function show(name) {
+  tab = name;
+  for (const key of Object.keys(TABS)) $(key).hidden = key !== name;
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.value === name);
+  for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-pressed", b.dataset.tab === name);
+  history.replaceState(null, "", "#" + name);
+  // The alert list is one thing, shown beside the map and beside the full record.
+  if (name === "live" || name === "alerts") $(name).prepend($("side"));
+  if (name === "hospitals") loadHospitals();
+  if (name === "analytics") { delete seen.analytics; delete seen.trends; loadAnalytics(); }
+  if (name === "coverage") loadCoverage();
+  if (name === "people") loadPeople();
+  if (name === "audit") loadAudit();
+  if (name === "cameras") { delete seen.camStats; delete seen.camList; }
+  if (state) drawAll(state);
+}
+
+/* -- the alert list and the map -------------------------------------------- */
+function shown() {
+  if (!state) return [];
+  const value = id => $(id).value;
+  const text = value("fText").trim().toLowerCase();
+  const today = new Date().toDateString();
+  const order = { high: 0, medium: 1, low: 2 };
+  return state.incidents.filter(i =>
+    (!value("fDistrict") || i.district === value("fDistrict")) &&
+    (!value("fPriority") || i.priority === value("fPriority")) &&
+    (!value("fSource") || i.sources.includes(value("fSource"))) &&
+    (value("fStatus") === "all" || (value("fStatus") ? i.status === value("fStatus") : OPEN.includes(i.status))) &&
+    (!value("fRoad") || roadType(i.road) === value("fRoad")) &&
+    (value("fDate") !== "today" || new Date(i.events[0].t * 1000).toDateString() === today) &&
+    (!text || (i.place + " " + (i.road || "") + " " + i.id).toLowerCase().includes(text))
+  ).sort((a, b) => OPEN.includes(b.status) - OPEN.includes(a.status) ||
+    order[a.priority] - order[b.priority] || b.events[0].t - a.events[0].t);
+}
+
+const claimPending = i => (i.turned_away || []).some(c => c.state === "pending");
+const needsPerson = i => OPEN.includes(i.status) && (i.status === "alert" || i.status === "no_hospital" || claimPending(i));
+const tone = i => !OPEN.includes(i.status) ? (i.status === "arrived" ? "green" : "grey") :
+  i.status === "accepted" ? "green" : needsPerson(i) || i.priority === "high" ? "red" : "amber";
+
+function drawQueue() {
+  const number = s => state.incidents.filter(i => i.status === s).length;
+  const counts = [["to check", "alert"], ["asking", "asking"], ["accepted", "accepted"], ["no hospital", "no_hospital"]];
+  if (changed("counters", counts.map(c => number(c[1]))))
+    $("counters").replaceChildren(...counts.map(([label, s]) => el("span",
+      { className: "counter" + (number(s) && (s === "alert" || s === "no_hospital") ? " hot" : "") },
+      el("b", { textContent: number(s) }), label)));
+  const list = shown();
+  if (!changed("queue", [list.map(i => [i.id, i.status, i.priority, i.place, (i.turned_away || []).map(c => c.state), !!i.coming, i.progress && i.progress.stage]), picked])) return;
+  $("queue").replaceChildren(...(list.length ? list.map(i => {
+    const what = [claimPending(i) ? "Turned away: check this" : STATUS[i.status],
+      i.coming && OPEN.includes(i.status) ? "coming by " + i.coming.vehicle :
+      i.progress && OPEN.includes(i.status) ? "ambulance " + STAGE[i.progress.stage] : ""].filter(Boolean).join(", ");
+    const b = BUTTON("", tone(i), () => { picked = i.id; drawAll(state); centre(); });
+    b.setAttribute("aria-current", i.id === picked);
+    b.append(el("b", {}, el("span", { textContent: "ALERT " + i.id }), "  " + i.place),
+      el("small", { textContent: [i.district, clock(i.events[0].t), PRIORITY[i.priority] + " priority"].filter(Boolean).join(", ") }),
+      el("em", { textContent: what }));
+    return b;
+  }) : [el("p", { className: "soft", textContent: "No accidents match. Reports from the public screen appear here." })]));
+}
+
+const current = () => state.incidents.find(i => i.id === picked);
+
+function centre() {
+  const i = current();
+  if (!i || tab !== "live") return;
+  // Close enough that the accident and its hospital stand apart, even a few hundred metres apart.
+  map.fit(i.asking && OPEN.includes(i.status) ? [i, i.asking] : [i], 120, 12000);
+}
+
+function drawMap() {
+  const list = shown().filter(x => OPEN.includes(x.status)), i = current();
+  if (!changed("marks", [list.map(x => [x.id, x.status]), picked, state.ambulances.map(a => [a.lat, a.lon, a.busy]), i && i.status, i && i.asking && i.asking.id, i && i.route && i.route.length])) return;
+  const marks = list.map(x => ({
+    lat: x.lat, lon: x.lon, kind: "accident", drop: "red", label: "Accident, " + short(x.place, 26),
+    cls: (x.priority === "high" ? "pulse " : "") + (x.id === picked ? "picked" : ""),
+    onClick: () => { picked = x.id; drawAll(state); centre(); }
+  }));
+  // Free units are shown around the chosen accident only: all of them would hide the map.
+  for (const a of state.ambulances.filter(a => a.busy || (i && km(a, i) < 40)))
+    marks.push({ lat: a.lat, lon: a.lon, kind: "ambulance", label: a.name + " (" + a.kind + ")", cls: a.busy ? "" : "small" });
+  for (const c of state.cameras)
+    marks.push({ lat: c.lat, lon: c.lon, kind: "camera", drop: i && km(i, c) <= NEAR_KM ? "teal" : "", label: "Camera, " + short(c.name, 26), cls: i && km(i, c) <= NEAR_KM ? "" : "small" });
+  const paths = [];
+  if (i && OPEN.includes(i.status)) {
+    const post = police.map(p => [km(i, p), p]).sort((a, b) => a[0] - b[0])[0];
+    if (post && post[0] <= 6) marks.push({ lat: post[1].lat, lon: post[1].lon, kind: "police", drop: "blue", label: "Police, " + short(post[1].name || "station", 24) });
+    if (i.asking) {
+      marks.push({ lat: i.asking.lat, lon: i.asking.lon, kind: "hospital", drop: "amber", label: "Hospital, " + short(i.asking.name, 28) });
+      paths.push({ line: i.route, from: i, to: i.asking, colour: "#35c9c8", wide: 4 });
+    }
+  }
+  if (changed("heat", list.map(x => [x.id, x.lat, x.lon])))
+    map.setCentres(list, "heat", places.filter(p => p.flags.includes("major")));
+  map.setPaths(paths);
+  map.setMarks(marks);
+}
+
+/* The one thing to do next about the chosen accident, on the dashboard itself. */
+function drawActions(i) {
+  const bar = $("actbar");
+  if (!changed("actbar", [i && [i.id, i.status, i.asking && i.asking.id, i.asking && i.asking.minutes, i.turned_away, i.reason]])) return;
+  bar.hidden = !i || !OPEN.includes(i.status);
+  if (bar.hidden) return;
+  const door = i.asking, claim = (i.turned_away || []).findIndex(c => c.state === "pending");
+  let title = STATUS[i.status], note = i.reason || "";
+  const acts = [];
+  if (claim >= 0) {
+    title = "Turned away at " + i.turned_away[claim].name;
+    note = i.turned_away[claim].reason;
+    acts.push(BUTTON("Confirm: stop offering it", "stop", () => post("/api/decide", { id: i.id, number: claim, confirmed: true })),
+      BUTTON("Could not confirm", "", () => post("/api/decide", { id: i.id, number: claim, confirmed: false })));
+  } else if (i.status === "alert") {
+    note = "A camera saw a possible crash. Watch the clip before confirming.";
+    acts.push(BUTTON("Confirm it is real", "go", () => post("/api/confirm", { id: i.id })),
+      BUTTON("False alarm", "stop", () => post("/api/reject", { id: i.id })));
+  } else if (door) {
+    title = (i.status === "accepted" ? "Accepted by " : "Asking ") + door.name + ", " + minutesText(door);
+    if (door.phone) acts.push(el("a", { className: "button", href: dial(door.phone), textContent: "Call" }));
+    if (i.status === "asking") {
+      const why = el("select", { ariaLabel: "Why they cannot" }, Object.entries(state.refusal_reasons).map(([k, v]) => option(k, v)));
+      acts.push(BUTTON("They can take them", "go", () => post("/api/reply", { id: i.id, hospital_id: door.id, accept: true })),
+        BUTTON("They cannot", "stop", () => post("/api/reply", { id: i.id, hospital_id: door.id, accept: false, why: why.value })), why);
+    } else if (i.status === "accepted") acts.push(BUTTON("They have arrived", "go", () => post("/api/arrived", { id: i.id })));
+  }
+  acts.push(BUTTON("Full record", "quiet", () => show("alerts")));
+  bar.replaceChildren(el("div", { className: "what" }, el("b", { textContent: i.id + "  " + title }),
+    el("span", { className: "small soft", textContent: note })), ...acts);
+}
+
+/* What has happened, and what is still awaited. */
+function drawSteps(i) {
+  const unit = i && OPEN.includes(i.status) ? i.progress : null;
+  if (!changed("steps", [i && i.id, i && i.events.length, unit && [unit.stage, unit.minutes_left && whole(unit.minutes_left)]])) return;
+  if (!i) return $("steps").replaceChildren(el("li", {}, el("b", { textContent: "No accident chosen" })));
+  const start = i.events[0].t;
+  const after = t => { const s = Math.round(t - start); return s < 90 ? "+" + s + " sec" : "+" + Math.round(s / 60) + " min"; };
+  const items = i.events.map(e => {
+    const [title, colour] = EVENT[e.what] || [e.what, ""];
+    return el("li", { className: colour }, el("b", { textContent: title }),
+      el("span", { textContent: (e === i.events[0] ? clock(e.t) : after(e.t)) + (e.note ? ", " + e.note : "") }));
+  });
+  if (unit && !["at_hospital", "stood_down"].includes(unit.stage)) {
+    items[items.length - 1].classList.add("next");
+    items.push(el("li", { className: "blue waiting" }, el("b", { textContent: unit.stage === "to_hospital" ? "Ambulance to hospital" : "First responder ETA" }),
+      el("span", { textContent: (unit.minutes_left ? whole(unit.minutes_left) + " min, " : "") + "simulated " + unit.kind + " ambulance" })));
+  }
+  $("steps").replaceChildren(...items);
+}
+
+/* -- the camera nearest the chosen accident -------------------------------- */
+const nearCamera = i => i && state.cameras.map(c => ({ c, d: km(i, c) })).filter(x => x.d <= NEAR_KM).sort((a, b) => a.d - b.d)[0];
+
+function drawNear(i) {
+  const near = nearCamera(i), feed = near && near.c.feed;
+  if (near && $("autocam").checked && state.detector && near.c.video && OPEN.includes(i.status) &&
+      !feed.running && !feed.finished && !feed.error && !autoStarted.has(i.id)) {
+    autoStarted.add(i.id);
+    post("/api/camera", { camera_id: near.c.id, action: "start" });
+  }
+  if (changed("near", [i && i.id, near && near.c.id, state.detector, feed && [feed.running, feed.finished, feed.error]])) {
+    if (!near) $("near").replaceChildren(el("p", { className: "soft small", textContent: i ? "No camera within " + NEAR_KM + " km of this spot." : "Choose an accident." }));
+    else {
+      const parts = [el("p", { className: "small", textContent: near.c.name + ", " + near.d.toFixed(1) + " km away" })];
+      if (!near.c.video) parts.push(el("p", { className: "small soft", textContent: "No video for this camera." }));
+      else if (!state.detector) parts.push(el("p", { className: "small soft", textContent: "The detector is not installed." }));
+      else if (feed.running || feed.finished) parts.push(el("div", { className: "camfeed" },
+        el("img", { id: "nearImg", src: "/frame/" + near.c.id + ".jpg?t=" + Date.now(), alt: "Camera picture, heads and plates blurred" }),
+        el("span", { className: "chip", textContent: "Recorded video, not this accident" })));
+      else parts.push(el("p", {}, BUTTON("Start this camera", "", () => post("/api/camera", { camera_id: near.c.id, action: "start" }))));
+      if (feed && feed.error) parts.push(el("p", { className: "banner bad", textContent: feed.error }));
+      $("near").replaceChildren(...parts);
+    }
+  }
+  if (near && feed && feed.running && $("nearImg")) $("nearImg").src = "/frame/" + near.c.id + ".jpg?t=" + Date.now();
+}
+
+/* -- one accident in full -------------------------------------------------- */
+const clips = {};
+function clip(i) {
+  const info = i.detail.clip;
+  if (!info) return null;
+  const key = i.id + ":" + i.events[0].t;
+  if (!clips[key]) {
+    const picture = el("img", { alt: "Clip from the camera, faces and number plates blurred" });
+    let frame = 0;
+    const entry = { box: el("div", { className: "clip" }, picture), running: false };
+    entry.step = () => {
+      picture.src = "/clips/" + i.id + "/" + frame + ".jpg";
+      frame = (frame + 1) % info.frames;
+      setTimeout(() => { if (picture.isConnected && !$("alerts").hidden) entry.step(); else entry.running = false; }, 1000 / info.fps);
+    };
+    clips[key] = entry;
+  }
+  const entry = clips[key];
+  if (!entry.running) { entry.running = true; setTimeout(entry.step, 0); }
+  return entry.box;
+}
+
+const post = async (path, payload) => {
+  const done = await act(path, payload);
+  if (done) { delete seen.queue; delete seen.marks; }
+  return done;
+};
+
+function drawHead(i) {
+  if (!changed("head", [i && [i.id, i.status, i.priority, i.sources, i.coming, i.category, i.district, i.road]])) return;
+  if (!i) return $("head").replaceChildren(el("p", { className: "soft", textContent: "Choose an accident from the list." }));
+  const parts = [el("h2", { className: "head", textContent: i.id + "  " + i.place }),
+    el("p", { className: "row" }, status(i.status), badge(i.priority),
+      el("span", { className: "small soft", textContent: CATEGORY[i.category] || "Questions not answered" })),
+    el("p", { className: "small soft", textContent: [i.sources.map(s => SOURCE[s]).join(" + "),
+      i.district && i.district + " district", i.road, "since " + clock(i.events[0].t), i.lat.toFixed(5) + ", " + i.lon.toFixed(5)].filter(Boolean).join(", ") })];
+  if (i.coming && OPEN.includes(i.status)) parts.push(el("p", { className: "banner" }, el("b", { textContent: "Coming by " + state.vehicles[i.coming.vehicle] + ". " }),
+    "Tell " + (i.asking ? i.asking.name : "the hospital") + " to expect them."));
+  const acts = [];
+  if (i.status === "alert") acts.push(BUTTON("Confirm it is real", "go", () => post("/api/confirm", { id: i.id })),
+    BUTTON("False alarm", "stop", () => post("/api/reject", { id: i.id })));
+  else if (OPEN.includes(i.status)) acts.push(BUTTON("Set aside as false", "quiet", () => post("/api/reject", { id: i.id })));
+  if (i.status === "accepted") acts.unshift(BUTTON("They have arrived", "go", () => post("/api/arrived", { id: i.id })));
+  parts.push(el("p", { className: "row" }, acts));
+  $("head").replaceChildren(...parts);
+}
+
+function drawClaims(i) {
+  const claims = i ? i.turned_away || [] : [];
+  if (!changed("claims", [i && i.id, claims])) return;
+  $("claims").replaceChildren(...claims.map((c, number) => {
+    const box = el("div", { className: "banner bad" }, el("b", { textContent: c.name }), ": " + c.reason + ", said at the gate at " + clock(c.t) + ". ");
+    if (c.state !== "pending") box.append(c.state === "confirmed" ? "Confirmed: not offered to others." : "Not confirmed.");
+    else box.append(el("p", { className: "row" },
+      BUTTON("Confirm: stop offering it", "stop", () => post("/api/decide", { id: i.id, number, confirmed: true })),
+      BUTTON("Could not confirm", "", () => post("/api/decide", { id: i.id, number, confirmed: false }))));
+    return box;
+  }));
+}
+
+function drawHospital(i) {
+  const door = i && i.asking;
+  if (!changed("hospital", [i && i.id, i && i.status, door && [door.id, door.minutes], i && i.backup && i.backup.id, i && i.reason])) return;
+  if (!i || !OPEN.includes(i.status)) return $("hospital").replaceChildren();
+  if (!door) return $("hospital").replaceChildren(el("p", { textContent: i.reason || "No hospital has been asked yet." }));
+  const parts = [board(door, i.status === "accepted" ? "Accepted by" : "Asking", minutesText(door), i.status !== "accepted"),
+    el("p", { className: "small" }, i.reason),
+    el("p", { className: "row" }, door.phone ? el("a", { className: "button", href: dial(door.phone), textContent: "Call " + door.phone }) :
+      el("span", { className: "small soft", textContent: "No number on the map" }))];
+  if (i.status === "asking") {
+    const why = el("select", { ariaLabel: "Why they cannot" }, Object.entries(state.refusal_reasons).map(([k, v]) => option(k, v)));
+    parts.push(el("p", { className: "row" },
+      BUTTON("They can take them", "go", () => post("/api/reply", { id: i.id, hospital_id: door.id, accept: true })),
+      BUTTON("They cannot", "stop", () => post("/api/reply", { id: i.id, hospital_id: door.id, accept: false, why: why.value })), why));
+  }
+  if (i.backup) parts.push(el("p", { className: "small soft", textContent: "Backup: " + i.backup.name + ", " + minutesText(i.backup) }));
+  $("hospital").replaceChildren(...parts);
+}
+
+/* What a 112 caller says, typed in for them. */
+function drawQuestions(i) {
+  const open = i && ["confirmed", "asking", "no_hospital"].includes(i.status);
+  if (!changed("questions", [open && i.id, open && i.answers])) return;
+  if (!open) return $("questions").replaceChildren();
+  const selects = {};
+  const rows = ASK.map(([key, text]) => {
+    selects[key] = el("select", {}, option("unsure", "Not sure"), option("yes", "Yes"), option("no", "No"));
+    if (i.answers) selects[key].value = i.answers[key];
+    return el("label", {}, el("span", { textContent: text }), selects[key]);
+  });
+  $("questions").replaceChildren(el("details", { open: !i.answers && i.sources.includes("112") },
+    el("summary", { textContent: "Ask the three questions" }), el("div", { className: "asked" }, rows),
+    BUTTON("Choose the hospital", "go", () => post("/api/answer", { id: i.id,
+      answers: Object.fromEntries(Object.entries(selects).map(([k, s]) => [k, s.value])) }))));
+}
+
+function drawUnit(i) {
+  const unit = i && i.progress;
+  $("unit").hidden = !unit;
+  if (unit) $("unit").textContent = "SIMULATED " + unit.kind + " ambulance " + STAGE[unit.stage] +
+    (unit.minutes_left ? ", " + whole(unit.minutes_left) + " min" : "") + ".";
+}
+
+function drawAlternatives(i) {
+  const rows = (i && OPEN.includes(i.status) && i.ranking) || [];
+  if (!changed("alternatives", [i && i.id, rows.map(r => [r.id, r.score]), i && i.asking && i.asking.id])) return;
+  if (!rows.length) return $("alternatives").replaceChildren();
+  $("alternatives").replaceChildren(el("h3", { textContent: "Alternatives" }),
+    el("p", { className: "small soft", textContent: "Score: travel 50, capability 30, confirmed receiving 10, recent check 10. It only orders this list." }),
+    el("table", { className: "rank" }, el("thead", {}, el("tr", {}, el("th", { textContent: "Hospital" }), el("th", { className: "num", textContent: "Min" }),
+      el("th", { className: "num", textContent: "Score" }), el("th", {}))),
+    el("tbody", {}, rows.map(r => el("tr", {},
+      el("td", {}, r.name, el("div", { className: "small soft", textContent: LEVEL[r.level] })),
+      el("td", { className: "num", textContent: whole(r.minutes) }),
+      el("td", { className: "num", textContent: r.score, title: "travel " + r.parts.time + ", capability " + r.parts.capability + ", receiving " + r.parts.receiving + ", check " + r.parts.fresh }),
+      el("td", {}, i.asking && i.asking.id === r.id ? "Asked" : BUTTON("Ask", "", () => post("/api/redirect", { id: i.id, hospital_id: r.id }))))))));
+}
+
+function drawEvidence(i) {
+  const reports = i ? i.reports || [] : [];
+  if (!changed("evidence", [i && i.id, reports.length, i && (i.media || []).length, i && i.detail.clip])) return;
+  if (!i) return $("evidence").replaceChildren();
+  const parts = [el("h2", { className: "head", textContent: reports.length > 1 ? reports.length + " reports of this crash" : "What was reported" }),
+    el("ul", { className: "steps" }, reports.map(r => el("li", {}, el("time", { textContent: clock(r.t) }),
+      [SOURCE[r.source], r.injured ? r.injured + " hurt" : "", r.vehicles || "", r.note ? "“" + r.note + "”" : ""].filter(Boolean).join(", "))))];
+  const d = i.detail;
+  if (d.raised_by === "button") parts.push(el("p", { className: "small soft", textContent: "Raised by hand for practice. No video was analysed." }));
+  else if (d.vehicles !== undefined) parts.push(el("p", { className: "small", textContent: "Camera saw " + d.vehicles + " vehicles" +
+    (d.two_wheeler ? ", a two-wheeler" : "") + (d.person_down ? ", a person on the ground" : "") + ". It can be wrong: watch the clip." }));
+  const video = clip(i);
+  if (video) parts.push(video);
+  const sent = recordings(i);
+  if (sent) parts.push(sent);
+  $("evidence").replaceChildren(...parts);
+}
+
+function drawHistory(i) {
+  if (!changed("history", [i && i.id, i && i.events.length])) return;
+  if (!i) return $("history").replaceChildren();
+  $("history").replaceChildren(el("h2", { className: "head", textContent: "Timeline" }), el("ol", { className: "steps" },
+    i.events.map(e => el("li", {}, el("time", { textContent: clock(e.t) }), (EVENT[e.what] || [e.what])[0],
+      e.note ? el("span", { className: "soft", textContent: ": " + e.note }) : null))));
+}
+
+/* -- a call that came by phone ------------------------------------------- */
+function drawCallForm() {
+  $("addCall").setAttribute("aria-pressed", calling !== null);
+  if (calling === null) return $("callForm").replaceChildren();
+  if (!calling.lat) return $("callForm").replaceChildren(el("p", { className: "banner", textContent: "Press the spot on the map where the caller says it is." }));
+  const injured = el("input", { type: "number", min: 0, max: 99, placeholder: "How many hurt", ariaLabel: "How many hurt" });
+  const note = el("input", { placeholder: "What the caller said", maxLength: 300, ariaLabel: "What the caller said" });
+  $("callForm").replaceChildren(el("div", { className: "card asked" },
+    el("p", { textContent: "112 call at " + calling.lat.toFixed(5) + ", " + calling.lon.toFixed(5) }), injured, note,
+    el("p", { className: "row" }, BUTTON("Raise the report", "go", async () => {
+      const made = await post("/api/report", { lat: calling.lat, lon: calling.lon, source: "112", note: note.value,
+        ...(injured.value ? { injured: Number(injured.value) } : {}) });
+      if (made) { calling = null; picked = made.incident.id; drawCallForm(); await refresh(); centre(); }
+    }), BUTTON("Cancel", "quiet", () => { calling = null; drawCallForm(); }))));
+}
+
+/* -- facilities and phone checks ------------------------------------------ */
+function drawFacilities() {
+  if (!changed("facilities", Object.keys(checked).length)) return;
+  const of = kind => places.filter(p => p.kind === kind && usable(p)).length;
+  $("facilities").replaceChildren(bignum("Hospitals", count(of("hospital"))), bignum("Phone checked", count(Object.keys(checked).length)),
+    bignum("Police stations", count(of("police"))), bignum("Fire stations", count(of("fire"))));
+  const rows = districts.map(d => {
+    const here = hospitals.filter(h => h.district === d.name && usable(h));
+    return { name: d.name, all: here.length, major: here.filter(h => h.flags.includes("major")).length };
+  }).sort((a, b) => b.all - a.all).slice(0, 10);
+  $("districtRank").replaceChildren(...rows.map((r, n) => el("tr", {}, el("td", { textContent: n + 1 }), el("td", { textContent: r.name }),
+    el("td", { className: "num", textContent: r.all }), el("td", { className: "num", textContent: r.major }))));
+}
+
+async function loadHospitals() {
+  try {
+    const [latest, next] = await Promise.all([api("/api/hospitals"), api("/api/callnext")]);
+    checked = latest.checks;
+    drawFacilities();
+    $("callNext").replaceChildren(...next.map(h => el("li", { className: "result" },
+      el("div", { className: "name" }, el("span", { textContent: h.name }), BUTTON("Record check", "", () => choose(h.id))),
+      el("div", { className: "small soft", textContent: h.why + (h.phone ? ". " + h.phone : ". No number on the map.") }))));
+    drawTable();
+  } catch (e) { say(e.message); }
+}
+
+function drawTable() {
+  const text = $("hSearch").value.trim().toLowerCase(), district = $("hDistrict").value;
+  const list = hospitals.filter(h => (!district || h.district === district) && (!text || (h.name + " " + h.ta).toLowerCase().includes(text)));
+  $("hCount").textContent = count(list.length) + " hospitals" + (list.length > 100 ? ", first 100 shown" : "");
+  $("hRows").replaceChildren(...list.slice(0, 100).map(h => el("tr", {},
+    el("td", { textContent: h.name || "Unnamed" }), el("td", { textContent: h.district || "" }),
+    el("td", { textContent: h.flags.join(", ") }),
+    el("td", { textContent: checked[h.id] ? checked[h.id].checked_on + " by " + checked[h.id].checked_by : "Never" }),
+    el("td", {}, BUTTON("Check", "", () => choose(h.id))))));
+}
+
+function choose(id) {
+  const h = hospitals.find(x => x.id === id), last = checked[id];
+  const selects = {};
+  const grid = el("div", { className: "form-grid" }, el("span", {}), el("b", { textContent: "Day" }), el("b", { textContent: "Night" }));
+  for (const [cap, label] of Object.entries(CAPS)) {
+    grid.append(el("span", { textContent: label }));
+    for (const when of ["day", "night"]) {
+      const key = cap + "_" + when;
+      selects[key] = el("select", { ariaLabel: label + " at " + when }, ["unknown", "yes", "no"].map(v => option(v, v)));
+      if (last && last.caps[key]) selects[key].value = last.caps[key];
+      grid.append(selects[key]);
+    }
+  }
+  const note = el("input", { placeholder: "Who you spoke to (role, not name)", maxLength: 300, ariaLabel: "Note" });
+  const said = el("p", { className: "small soft" });
+  $("checkCard").replaceChildren(el("h2", { textContent: h.name || "Unnamed hospital" }),
+    el("p", {}, h.phone ? el("a", { href: dial(h.phone), textContent: "Call " + h.phone }) : "No number on the map"),
+    el("p", { className: "small soft", textContent: "Ring, ask each line, and record only what you are told. Leave the rest unknown." }),
+    grid, el("p", {}, note), BUTTON("Save the check", "go", async () => {
+      const caps = Object.fromEntries(Object.entries(selects).map(([k, s]) => [k, s.value]));
+      if (await act("/api/check", { hospital_id: id, caps, note: note.value })) {
+        said.textContent = "Saved. New reports use it from now.";
+        loadHospitals();
+        delete seen.marks;
+      }
+    }), said);
+  $("checkCard").scrollIntoView({ block: "nearest" });
+}
+
+/* -- cameras --------------------------------------------------------------- */
+const camera = () => state.cameras.find(c => c.id === camId) || state.cameras[0];
+
+function drawCamera() {
+  const c = camera();
+  if (!c) { $("camIdle").textContent = "No cameras are listed in data/tamilnadu/cameras.csv."; return; }
+  camId = c.id;
+  if (changed("camList", state.cameras.map(x => [x.id, x.name]))) {
+    $("camPick").replaceChildren(...state.cameras.map(x => option(x.id, x.name)));
+    $("camPick").value = c.id;
+  }
+  const feed = c.feed || {}, ready = state.detector && c.video, has = ready && (feed.running || feed.finished);
+  $("camStart").disabled = !ready || feed.running;
+  $("camStop").disabled = !feed.running;
+  $("camFreeze").disabled = !has;
+  $("camIdle").textContent = !state.detector ? "The detector is not installed: see README, Camera detector." :
+    !c.video ? "No video file for this camera." : feed.error ? feed.error :
+    has ? "" : "Press Start to analyse this camera's recorded video.";
+  $("camImg").hidden = !has;
+  if (has && !frozen && (feed.running || camSeen !== c.id)) { camSeen = c.id; $("camImg").src = "/frame/" + c.id + ".jpg?t=" + Date.now(); }
+  const seconds = has ? feed.seconds : 0, length = has ? feed.duration : 0;
+  $("camBar").style.width = length ? Math.min(seconds / length * 100, 100) + "%" : "0";
+  $("camTime").textContent = mmss(seconds) + " / " + mmss(length);
+  if (state.detector && !frozen) loadCounts(c.id);
+  else if (!state.detector) drawCounts(null);
+}
+
+async function loadCounts(id) {
+  try { drawCounts(await api("/api/camera/stats?id=" + encodeURIComponent(id))); }
+  catch (e) { say(e.message); }
+}
+
+/* The two pictures with something drawn over the camera frame, once the frame has arrived. */
+function paintPictures() {
+  const picture = $("camImg");
+  if (!followed || (!picture.hidden && !picture.complete)) return;
+  heatmap($("heat"), picture, followed.heat);
+  zoneMap($("zones"), picture, followed.zones);
+}
+
+function drawCounts(stats) {
+  const none = { person: 0, two_wheeler: 0, vehicle: 0 };
+  const s = stats || { now: none, total: none, heat: [[0]], zones: new Array(12).fill(0), speed: [], stopped: [], stood: 0, alerts: 0, most_at_once: 0, seconds: 0 };
+  const moving = s.speed.length ? s.speed[s.speed.length - 1] : null;
+  $("hud").hidden = !moving;
+  if (moving) $("hud").replaceChildren("Vehicle speed ", el("b", { textContent: moving[1] === null ? "–" : moving[1] + " lengths/s" }),
+    el("div", {}, "Video time ", el("b", { textContent: mmss(s.seconds) })));
+  if (!changed("camStats", [camId, s.now, s.total, s.speed.length, s.stopped, s.alerts, s.most_at_once, s.zones])) return;
+  $("tracking").replaceChildren(...KIND_NAMES.map(([key, name, colour]) => {
+    const swatch = el("i", { className: "key" });
+    swatch.style.background = colour;
+    return el("li", {}, el("span", {}, swatch, name), el("b", { textContent: s.now[key] }));
+  }));
+  followed = s;
+  paintPictures();
+  lineChart($("speed"), { xText: mmss, empty: "No speeds yet.",
+    series: [{ name: "Vehicles", colour: SERIES[0], points: s.speed.map(r => [r[0], r[1]]) },
+      { name: "People", colour: SERIES[2], points: s.speed.map(r => [r[0], r[2]]) }] });
+  donut($("types"), KIND_NAMES.map(([key, name, colour]) => ({ name, colour, value: s.total[key] })));
+  $("detstats").replaceChildren(...[["Things followed", s.total.person + s.total.two_wheeler + s.total.vehicle],
+    ["Possible crashes raised", s.alerts], ["Stopped 3 s or more", s.stood], ["Most in view at once", s.most_at_once]]
+    .map(([label, value]) => el("div", { className: "tile" }, el("span", { textContent: label }), el("b", { textContent: value }))));
+  barChart($("stops"), { empty: "Nothing has stood still yet.", height: 120,
+    legend: KIND_NAMES.map(([, name, colour]) => ({ name, colour })),
+    bars: s.stopped.map(([number, kind, seconds]) => ({ label: "#" + number, value: seconds,
+      colour: KIND_NAMES.find(k => k[0] === kind)[2], title: kind.replace("_", "-") + " " + number + ": still for " + seconds + " s" })) });
+}
+
+/* -- analytics -------------------------------------------------------------- */
+const inWindow = span => state.incidents.filter(i => !span || Date.now() / 1000 - i.events[0].t <= span);
+const happened = (i, what) => i.events.find(e => e.what === what);
+
+function drawTrends() {
+  const span = WINDOWS[Number($("window").value)], list = inWindow(span), now = Date.now() / 1000;
+  if (!changed("trends", [span, list.map(i => [i.id, i.status, i.events.length]), Math.floor(now / 60)])) return;
+  $("windowName").textContent = span ? "in the last " + (span === 3600 ? "hour" : span / 3600 + " hours") : "all time on this computer";
+  $("bigTotal").textContent = count(list.length);
+  const lastHour = what => list.filter(i => { const e = what ? happened(i, what) : i.events[0]; return e && now - e.t <= 3600; }).length;
+  const change = (n, good) => el("span", { className: "delta " + (!n ? "flat" : good ? "good" : "up"), textContent: "+" + n, title: n + " in the last hour" });
+  const of = test => list.filter(test).length;
+  $("bigs").replaceChildren(bignum("Open now", of(i => OPEN.includes(i.status)), change(lastHour(""), false)),
+    bignum("Accepted", of(i => happened(i, "accepted")), change(lastHour("accepted"), true)),
+    bignum("Arrived", of(i => i.status === "arrived"), change(lastHour("arrived"), true)),
+    bignum("Marked false", of(i => i.status === "rejected"), change(lastHour("rejected"), false)));
+  const byDistrict = {};
+  for (const i of list) byDistrict[i.district || "Unknown"] = (byDistrict[i.district || "Unknown"] || 0) + 1;
+  const ranked = Object.entries(byDistrict).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  $("rankRows").replaceChildren(...(ranked.length ? ranked.map(([name, n], at) => el("tr", {}, el("td", { textContent: String(at + 1).padStart(2, "0") }),
+    el("td", { textContent: name }), el("td", { className: "num", textContent: n }))) :
+    [el("tr", {}, el("td", { colSpan: 3, className: "soft", textContent: "No accidents in this time." }))]));
+
+  // Twelve equal steps across the time looked at.
+  const first = span ? now - span : Math.min(now - 3600, ...list.map(i => i.events[0].t));
+  const step = (now - first) / 12;
+  const per = times => Array.from({ length: 12 }, (_, n) => [first + n * step,
+    times.filter(t => t >= first + n * step && (n === 11 || t < first + (n + 1) * step)).length]);
+  const times = what => list.map(i => happened(i, what)).filter(Boolean).map(e => e.t);
+  const hasAny = list.length > 0;
+  lineChart($("chartFlow"), { xText: clock, area: true, empty: "No accidents in this time.",
+    series: [{ name: "Reports", colour: SERIES[1], points: hasAny ? per(list.map(i => i.events[0].t)) : [] },
+      { name: "Accepted by a hospital", colour: SERIES[2], points: hasAny ? per(times("accepted")) : [] }] });
+  const cams = list.filter(i => i.sources.includes("camera")).map(i => i.events[0].t);
+  lineChart($("chartCam"), { xText: clock, area: true, empty: "No camera alerts in this time.",
+    series: [{ name: "Camera alerts", colour: SERIES[0], points: cams.length ? per(cams) : [] }] });
+  spotMap.setCentres(list, "density");
+}
+
+async function loadAnalytics() {
+  if (!state) return;
+  try { found = await api("/api/analytics"); } catch (e) { return say(e.message); }
+  if (!spotMap) { spotMap = new DotMap($("spotMap")); spotMap.setShapes(shapes.outline, shapes.roads, towns); spotMap.setCentres([], "density"); delete seen.trends; }
+  drawTrends();
+  const m = found.metrics;
+  if (!changed("analytics", [m, found.hotspots, found.practice, found.drill, found.checked])) return;
+  const time = x => x.seconds === null ? "–" : x.seconds < 90 ? x.seconds + " s" : Math.round(x.seconds / 60) + " min";
+  $("timings").replaceChildren(...[["Report to confirmed", m.to_verify], ["Report to hospital asked", m.to_ask],
+    ["Report to accepted", m.to_accept], ["Accepted to arrival", m.to_arrive]]
+    .map(([label, x]) => bignum(label + " (" + x.n + ")", time(x))));
+  $("synthetic").hidden = !found.practice;
+  $("spots").replaceChildren(...(found.hotspots.length ? found.hotspots.map(s => el("li", { className: "result" },
+    el("div", { className: "name" }, el("span", { textContent: s.place + (s.road ? ", " + s.road : "") }),
+      el("span", { textContent: s.count + (s.synthetic ? " invented" : "") })),
+    el("div", { className: "small soft", textContent: s.note }))) :
+    [el("li", { className: "result soft", textContent: "A hotspot needs three accidents within about 500 m. None yet." })]));
+  $("practice").hidden = state.user.role !== "state";
+  $("practice").textContent = found.practice ? "Remove the SYNTHETIC practice history" : "Show with SYNTHETIC practice history";
+  $("practice").onclick = async () => { await act("/api/practice", { action: found.practice ? "clear" : "load" }); loadAnalytics(); };
+  $("bySource").replaceChildren(...Object.entries(m.by_source).map(([k, n]) => pair(SOURCE[k] || k, n)),
+    pair("Reports that joined another", m.merged), pair("Camera alerts marked false", m.camera.rejected + " of " + m.camera.alerts),
+    pair("Quiz answers that matched", found.drill.correct + " of " + found.drill.n),
+    pair("Hospitals phone checked", found.checked + " of " + count(hospitals.length)));
+  spotMap.setMarks(found.hotspots.map(s => ({ lat: s.lat, lon: s.lon, kind: "hotspot", label: s.count + " accidents" + (s.synthetic ? " (SYNTHETIC)" : ""), cls: "big" })));
+}
+
+/* -- night coverage and what-if -------------------------------------------- */
+const far = centres => cover.towns.filter(([lat, lon]) => {
+  let best = Infinity;
+  for (const c of centres) best = Math.min(best, km({ lat, lon }, c));
+  return driveMinutes(best) > state.T;
+}).length;
+
+async function loadCoverage() {
+  if (!state) return;
+  try { cover = await api("/api/coverage?period=" + period); } catch (e) { return say(e.message); }
+  if (!gapMap) {
+    gapMap = new DotMap($("gapMap"));
+    gapMap.setShapes(shapes.outline, shapes.roads, towns);
+    gapMap.setHeights(hospitals);
+  }
+  drawCoverage();
+}
+
+function drawCoverage() {
+  if (!cover || !state) return;
+  const left = cover.centres.filter(c => !without.has(c.id));
+  $("day").setAttribute("aria-pressed", period === "day");
+  $("night").setAttribute("aria-pressed", period === "night");
+  const now = far(left), before = far(cover.centres);
+  $("gapCount").replaceChildren(String(now), now > before ? el("span", { className: "delta up", textContent: (now - before) + " ↑" }) : "");
+  $("gap").textContent = "of " + cover.towns.length + " towns are more than " + state.T + " minutes from a hospital counted for head injuries " +
+    (period === "night" ? "at night" : "by day") + (without.size ? ", with " + without.size + " switched off (" + before + " before)" : "");
+  gapMap.setCentres(left, "cover");
+  gapMap.setMarks(cover.centres.map(c => ({ lat: c.lat, lon: c.lon,
+    kind: without.has(c.id) ? "closed" : c.basis === "checked" ? "hospital_checked" : "hospital_major",
+    label: c.name + (without.has(c.id) ? " (switched off)" : c.basis === "checked" ? " (checked)" : " (not checked)"),
+    cls: without.has(c.id) ? "big" : "",
+    onClick: () => { if (without.has(c.id)) without.delete(c.id); else without.add(c.id); drawCoverage(); } })));
+}
+
+/* -- logins and audit ------------------------------------------------------- */
+async function loadPeople() {
+  try {
+    const users = await api("/api/users");
+    const named = id => (hospitals.find(h => h.id === id) || {}).name || id;
+    $("userRows").replaceChildren(...users.map(u => el("tr", {}, el("td", { textContent: u.username }),
+      el("td", { textContent: u.role }), el("td", { textContent: u.district || (u.hospital_id ? named(u.hospital_id) : "") }))));
+  } catch (e) { say(e.message); }
+}
+
+async function loadAudit() {
+  try {
+    const log = await api("/api/audit");
+    $("auditRows").replaceChildren(...log.map(a => el("tr", {}, el("td", { textContent: new Date(a.time * 1000).toLocaleString("en-IN") }),
+      el("td", { textContent: a.username }), el("td", { textContent: a.action }), el("td", { textContent: a.detail }))));
+  } catch (e) { say(e.message); }
+}
+
+let resetArmed = null;
+$("reset").onclick = async () => {
+  const rest = () => { clearTimeout(resetArmed); resetArmed = null; $("reset").textContent = "Clear all practice incidents"; };
+  if (!resetArmed) {
+    $("reset").textContent = "Press again to delete every incident and recording";
+    resetArmed = setTimeout(rest, 5000);
+    return;
+  }
+  rest();
+  if (await post("/api/reset", {})) { picked = null; autoStarted.clear(); }
+};
+
+$("uRole").onchange = () => { $("uDistrict").hidden = $("uRole").value !== "district"; $("uHospital").hidden = $("uRole").value !== "hospital"; };
+$("addUser").onsubmit = async event => {
+  event.preventDefault();
+  const role = $("uRole").value;
+  const hospital = hospitals.find(h => h.name === $("uHospital").value);
+  const made = await act("/api/users", { username: $("uName").value, password: $("uPass").value, role,
+    district: role === "district" ? $("uDistrict").value : "", hospital_id: role === "hospital" && hospital ? hospital.id : "" });
+  $("uSaid").textContent = made ? "Added." : "";
+  if (made) { $("addUser").reset(); $("uRole").onchange(); loadPeople(); }
+};
+
+/* -- every second ----------------------------------------------------------- */
+function drawBars() {
+  const waiting = state.incidents.filter(needsPerson).length, open = state.incidents.filter(i => OPEN.includes(i.status)).length;
+  $("bellCount").textContent = waiting;
+  $("bellCount").hidden = !waiting;
+  $("alertState").className = waiting ? "hot" : "";
+  $("alertText").textContent = waiting ? waiting + " need a person now" : open + " open, none waiting on you";
+  $("phoneState").textContent = "Hospitals from OpenStreetMap; phone checked: " + Object.keys(checked).length;
+  $("detectorState").textContent = state.detector ? "Camera detector installed" : "Camera detector not installed";
+}
+
+function drawAll(latest) {
+  state = latest;
+  if (changed("who", state.user)) {
+    $("who").textContent = state.user.username;
+    $("role").textContent = state.user.role + " controller" + (state.user.district ? ", " + state.user.district : "");
+    for (const b of $("tabs").children) b.hidden = STATE_ONLY.includes(b.value) && state.user.role !== "state";
+    for (const b of document.querySelectorAll("[data-tab]")) b.hidden = STATE_ONLY.includes(b.dataset.tab) && state.user.role !== "state";
+  }
+  if (picked && !current()) picked = null;
+  if (!picked) {
+    const first = shown().find(i => OPEN.includes(i.status));
+    if (first) picked = first.id;
+  }
+  drawBars();
+  const i = current();
+  if (tab === "live" || tab === "alerts") drawQueue();
+  if (tab === "live") {
+    drawMap(); drawActions(i); drawSteps(i); drawNear(i);
+    if (i && lastCentred !== i.id) { lastCentred = i.id; centre(); }
+  }
+  if (tab === "alerts") { drawHead(i); drawClaims(i); drawHospital(i); drawQuestions(i); drawUnit(i); drawAlternatives(i); drawEvidence(i); drawHistory(i); }
+  if (tab === "cameras") drawCamera();
+}
+
+function setSystem(ok) {
+  $("system").classList.toggle("down", !ok);
+  $("systemText").textContent = ok ? "System connected" : "No answer from the server";
+}
+
+for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => { document.querySelector(".usermenu").open = false; show(b.dataset.tab); };
+$("help").onclick = $("help2").onclick = () => $("helpBox").showModal();
+$("helpClose").onclick = () => $("helpBox").close();
+$("bell").onclick = () => {
+  const first = state && state.incidents.find(needsPerson);
+  if (first) picked = first.id;
+  show("live");
+  centre();
+};
+$("signOut").onclick = $("signOut2").onclick = async () => { await api("/api/logout", {}); location.replace("/login"); };
+$("filterToggle").onclick = () => {
+  $("filters").hidden = !$("filters").hidden;
+  $("filterToggle").setAttribute("aria-expanded", !$("filters").hidden);
+};
+$("zoomIn").onclick = () => map.zoom(1.5);
+$("zoomOut").onclick = () => map.zoom(1 / 1.5);
+$("zoomAll").onclick = () => map.whole();
+$("fullMap").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("board").requestFullscreen();
+$("addCall").onclick = () => { calling = calling === null ? {} : null; if (calling) show("live"); drawCallForm(); };
+$("hSearch").oninput = drawTable;
+$("hDistrict").onchange = drawTable;
+$("day").onclick = () => { period = "day"; loadCoverage(); };
+$("night").onclick = () => { period = "night"; loadCoverage(); };
+$("restoreAll").onclick = () => { without.clear(); drawCoverage(); };
+$("window").oninput = () => { if (state && spotMap) drawTrends(); };
+$("camPick").onchange = () => { camId = $("camPick").value; camSeen = null; delete seen.camStats; if (state) drawCamera(); };
+$("camStart").onclick = () => { frozen = false; $("camFreeze").setAttribute("aria-pressed", false); post("/api/camera", { camera_id: camId, action: "start" }); };
+$("camStop").onclick = () => post("/api/camera", { camera_id: camId, action: "stop" });
+$("camFreeze").onclick = () => { frozen = !frozen; $("camFreeze").setAttribute("aria-pressed", frozen); };
+$("camImg").onload = paintPictures;
+$("camPractice").onclick = async () => {
+  const c = camera();
+  const made = await post("/api/report", { source: "camera", lat: c.lat, lon: c.lon });
+  if (made) { picked = made.incident.id; show("live"); await refresh(); centre(); }
+};
+try { $("autocam").checked = localStorage.getItem("autocam") !== "off"; } catch (e) { $("autocam").checked = true; }
+$("autocam").onchange = () => { try { localStorage.setItem("autocam", $("autocam").checked ? "on" : "off"); } catch (e) { /* blocked */ } };
+
+(async () => {
+  [{ places }, shapes, districts] = await Promise.all([api("/api/places"), api("/api/map"), api("/api/districts")]);
+  const fresh = await api("/api/checked");
+  checked = Object.fromEntries(Object.entries(fresh).map(([id, date]) => [id, { checked_on: date, caps: {} }]));
+  towns = places.filter(p => p.kind === "town");
+  police = places.filter(p => p.kind === "police");
+  hospitals = places.filter(p => p.kind === "hospital").sort((a, b) => !a.name - !b.name || a.name.localeCompare(b.name));
+  const names = districts.map(d => d.name);
+  $("fDistrict").replaceChildren(option("", "All districts"), ...names.map(n => option(n, n)));
+  $("hDistrict").replaceChildren(option("", "All districts"), ...names.map(n => option(n, n)));
+  $("uDistrict").replaceChildren(...names.map(n => option(n, n)));
+  $("hospitalNames").replaceChildren(...hospitals.filter(h => h.name).map(h => el("option", { value: h.name })));
+  $("fPriority").replaceChildren(option("", "Any priority"), ...Object.entries(PRIORITY).map(([k, v]) => option(k, v)));
+  $("fSource").replaceChildren(option("", "Any source"), ...Object.entries(SOURCE).map(([k, v]) => option(k, v)));
+  $("fStatus").replaceChildren(option("", "Open"), option("all", "Every status"), ...Object.entries(STATUS).map(([k, v]) => option(k, v)));
+  $("fRoad").replaceChildren(option("", "Any road"), option("NH", "National highway"), option("SH", "State highway"), option("other", "Other road"));
+  $("fDate").replaceChildren(option("", "Any date"), option("today", "Today"));
+  for (const id of ["fDistrict", "fPriority", "fSource", "fStatus", "fRoad", "fDate", "fText"])
+    $(id).oninput = () => { if (state) drawAll(state); };
+  map = new DotMap($("map"), point => { if (calling !== null) { calling = point; drawCallForm(); } });
+  map.setShapes(shapes.outline, shapes.roads, towns);
+  map.setHeights(hospitals);
+  map.setCentres([], "heat", places.filter(p => p.flags.includes("major")));
+  $("tabs").replaceChildren(...IN_ROW.map(key => Object.assign(BUTTON(TABS[key], "", () => show(key)), { value: key })));
+  state = await api("/api/state");  // every section can then be drawn the moment it opens
+  show(TABS[location.hash.slice(1)] ? location.hash.slice(1) : "live");
+  watch(latest => { setSystem(true); drawAll(latest); });
+  setInterval(() => { if ($("problem").textContent === offlineText && !$("problem").hidden) setSystem(false); }, 1000);
+  setInterval(() => { if (tab === "analytics") loadAnalytics(); }, 5000);
+})().catch(e => say(e.message));
+</script>
+</body>
+</html>

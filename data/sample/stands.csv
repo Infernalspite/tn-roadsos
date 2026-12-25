@@ -1,0 +1,4 @@
+id,name,lat,lon,landmark
+S01,SYNTHETIC Bus Stand,22.5,77.5,main bus stand gate
+S02,SYNTHETIC Railway Station,22.51347,77.48055,station exit
+S03,SYNTHETIC Bypass Junction,22.45958,77.53403,edge of town

@@ -1,0 +1,14 @@
+{
+  "city": "",
+  "center_lat": null,
+  "center_lon": null,
+  "radius_km": 10,
+  "as_of": "2026-12-25",
+  "T_minutes": 15,
+  "nearest_tolerance_minutes": 5,
+  "fracture_tolerance_minutes": 10,
+  "stale_days": 30,
+  "grid_spacing_m": 500,
+  "language": "en",
+  "doctor_reviewed": false
+}

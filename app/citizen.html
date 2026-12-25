@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b0e">
+<title>TN RoadSOS</title>
+<link rel="stylesheet" href="/app/common.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg">
+</head>
+<body class="citizen">
+<header class="bar">
+  <div class="brand"><img src="/app/icon.svg" alt="">TN RoadSOS <small id="stateName"></small></div>
+  <div class="search">
+    <input id="town" list="towns" autocomplete="off">
+    <datalist id="towns"></datalist>
+    <button id="locate" type="button"></button>
+  </div>
+  <div class="row" id="languages"></div>
+  <a class="sos" href="tel:108">108</a>
+  <a class="sos alt" href="tel:112">112</a>
+  <a href="/drill" class="small" id="drillLink"></a>
+  <a href="/control" class="small" id="controlLink"></a>
+</header>
+<p class="problem" id="problem" role="alert" hidden></p>
+<div id="queued" class="problem" role="status" hidden></div>
+
+<main class="cols">
+  <aside class="side">
+    <div>
+      <h1 id="heading"></h1>
+      <p class="soft" id="where"></p>
+    </div>
+    <button class="sos-button" id="report" type="button">SOS<small id="sosSub"></small></button>
+    <div id="mine"></div>
+    <details id="describe">
+      <summary id="describeTitle"></summary>
+      <p class="small soft" id="describeHint"></p>
+      <textarea id="words" maxlength="500"></textarea>
+      <p class="row">
+        <button id="mic" type="button" hidden></button>
+        <button id="readIt" type="button" class="go"></button>
+      </p>
+      <p class="small soft" id="micNote" hidden></p>
+      <div id="heard" aria-live="polite"></div>
+    </details>
+    <div class="gauges" id="gauges"></div>
+    <h2 id="numbersTitle"></h2>
+    <div class="numbers" id="numbers"></div>
+    <div id="aidHome"></div>
+    <p class="card small" id="nk48"></p>
+    <p class="small soft" id="rights"></p>
+  </aside>
+
+  <section class="stage">
+    <div id="map" class="map"></div>
+    <div class="over legend">
+      <span id="legend"></span>
+      <div class="ramp"></div>
+      <div class="ramp-ends"><span id="legendNear"></span><span id="legendFar"></span></div>
+      <span id="legendHeight"></span>
+    </div>
+    <span class="credit">Map data © OpenStreetMap contributors</span>
+    <div class="over chips" id="kinds"></div>
+    <div class="over zoom">
+      <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+      <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+      <button type="button" id="zoomAll" aria-label="Show all of Tamil Nadu">⌂</button>
+    </div>
+  </section>
+
+  <aside class="list">
+    <div>
+      <h2 id="listTitle"></h2>
+      <p class="small soft" id="listed"></p>
+      <div class="keys" id="keys"></div>
+    </div>
+    <ol class="results" id="results"></ol>
+    <p class="small soft" id="unchecked"></p>
+    <p class="small soft" id="distances"></p>
+  </aside>
+</main>
+<footer class="foot">
+  <b id="prototype"></b><span id="simulated"></span><span id="unreviewed"></span>
+</footer>
+
+<section class="drawer" id="drawer" aria-live="polite" hidden>
+  <div id="flow"></div>
+  <div id="scene"></div>
+  <div id="record" hidden>
+    <p class="small soft" id="recordHint"></p>
+    <label class="button"><span id="photoLabel"></span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+    <label class="button"><span id="videoLabel"></span>
+      <input type="file" accept="video/*" capture="environment"></label>
+    <label class="button"><span id="voiceLabel"></span>
+      <input type="file" accept="audio/*" capture></label>
+    <p role="status" id="sendStatus"></p>
+    <button id="resend" type="button" hidden></button>
+  </div>
+  <p><button class="quiet" id="closeDrawer" type="button"></button></p>
+</section>
+
+<button class="chat-open" id="chatOpen" type="button"></button>
+<section class="chat" id="chat" hidden>
+  <header><span id="chatTitle"></span><button class="quiet" id="chatClose" type="button" aria-label="Close">✕</button></header>
+  <div class="log" id="log" aria-live="polite"></div>
+  <form id="ask"><input id="question" maxlength="500" autocomplete="off"><button class="go" id="chatSend"></button></form>
+</section>
+
+<script src="/app/common.js"></script>
+<script src="/app/map.js"></script>
+<script>
+"use strict";
+const KINDS = ["hospital", "police", "fire", "ambulance", "puncture", "repair", "showroom"];
+const MAX_MEDIA = 60000000;  // the server's limit
+const WHY = ["emergency", "ct", "neuro", "ortho"];
+const VEHICLES = ["auto", "car", "bike", "other"];
+const BY_ENDING = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+  mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", "3gp": "video/3gpp",
+  m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", wav: "audio/wav", amr: "audio/amr" };
+let strings, lang = "en", places = [], towns = [], checked = {}, map;
+let at = null, atName = "", atGps = false, kind = "hospital", picked = null;
+// The report open in the drawer: {id, token}, and what the server last said about it.
+let open = null, view = null, answers = {}, asking = false;
+let count = 0, countTimer = null, wantsSos = false, merged = false;
+let sendState = "", unsent = null, watchId = null, lastSent = 0, turning = null;
+
+const t = (key, values) => (strings[lang].app[key] || strings.en.app[key] || key)
+  .replace(/\{(\w+)\}/g, (all, name) => values && name in values ? values[name] : all);
+const inState = p => p.lat >= 7.9 && p.lat <= 13.7 && p.lon >= 76.1 && p.lon <= 80.5;
+const nameOf = p => (lang === "ta" && p.ta) || p.name || t("one_" + p.kind);
+const townAt = point => {
+  const best = towns.map(p => [km(point, p), p]).sort((a, b) => a[0] - b[0])[0];
+  return best && best[0] <= 40 ? ((lang === "ta" && best[1].ta) || best[1].name) :
+    point.lat.toFixed(3) + ", " + point.lon.toFixed(3);
+};
+const remember = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* blocked */ } };
+const recall = (key, other) => { try { return JSON.parse(localStorage.getItem(key)) ?? other; } catch (e) { return other; } };
+const icon = p => p.kind !== "hospital" ? p.kind :
+  checked[p.id] ? "hospital_checked" : p.flags.includes("major") ? "hospital_major" : "hospital";
+const doorIcon = door => { const p = places.find(x => x.id === door.id); return p ? icon(p) : "hospital"; };
+const link = (text, href, extra) => Object.assign(el("a", { href, textContent: text }), extra || {});
+const outside = { target: "_blank", rel: "noreferrer" };
+const mapLink = p => "https://maps.google.com/?q=" + p.lat.toFixed(5) + "," + p.lon.toFixed(5);
+const sms = (numbers, body) => "sms:" + numbers + "?&body=" + encodeURIComponent(body);
+
+/* -- the map and the list ----------------------------------------------- */
+function found() { return at ? nearest(places, at, kind, 8) : []; }
+
+function marks() {
+  const door = view && !$("drawer").hidden ? view.asking : null;
+  const list = found().filter(p => !door || p.id !== door.id).map((p, i) => ({
+    lat: p.lat, lon: p.lon, kind: icon(p), label: nameOf(p),
+    cls: picked === p.id ? "picked big" : i === 0 ? "named" : "",
+    onClick: () => pick(p)
+  }));
+  if (at) list.push({ lat: at.lat, lon: at.lon, kind: "you", label: atName, cls: "big" });
+  const paths = [];
+  if (view && !$("drawer").hidden) {
+    list.push({ lat: view.lat, lon: view.lon, kind: "accident", drop: "red", label: view.place, cls: "pulse" });
+    if (door && OPEN.includes(view.status)) {
+      list.push({ lat: door.lat, lon: door.lon, kind: doorIcon(door), drop: "amber", label: door.name });
+      paths.push({ from: view, to: door, colour: "#35c9c8", wide: 4 });
+    }
+    const unit = view.ambulance;
+    if (unit && !["at_hospital", "stood_down"].includes(unit.stage))
+      list.push({ lat: unit.lat, lon: unit.lon, kind: "ambulance", label: t("sim_ambulance"), cls: "big" });
+  }
+  map.setPaths(paths);
+  map.setMarks(list);
+}
+
+/* The accident and its hospital, in the part of the map the panel leaves uncovered. */
+function frame() {
+  const door = view && view.asking;
+  if (!door) return;
+  const covered = Math.max(0, $("drawer").getBoundingClientRect().right - $("map").getBoundingClientRect().left);
+  if (covered < map.width - 160) map.fit([view, door], 70, 12000, covered);
+}
+
+function row(p) {
+  const acts = [
+    p.phone ? link(t("call_place") + " " + p.phone, dial(p.phone)) :
+      el("span", { className: "small soft", textContent: t("no_phone") }),
+    link(t("directions"), directions(p), outside)
+  ];
+  const tags = p.flags.filter(f => ["major", "emergency", "govt"].includes(f))
+    .map(f => el("span", { className: "tagline " + f, textContent: t(f === "emergency" ? "emergency_tag" : f) }));
+  if (checked[p.id]) tags.unshift(el("span", { className: "tagline major", textContent: t("checked_on", { date: checked[p.id] }) }));
+  const name = el("div", { className: "name" }, el("span", { textContent: nameOf(p) }),
+    el("span", { textContent: t("km", { n: p.km.toFixed(1) }) }));
+  const where = [p.address, p.district].filter(Boolean).join(", ");
+  const item = el("li", { className: "result" + (picked === p.id ? " picked" : "") }, name,
+    where ? el("div", { className: "small soft", textContent: where }) : null,
+    el("div", { className: "small soft" }, tags, t("about_minutes", { n: driveMinutes(p.km) })),
+    el("div", { className: "acts" }, acts));
+  item.onclick = event => { if (!event.target.closest("a")) pick(p); };
+  return item;
+}
+
+function drawList() {
+  const list = found();
+  $("listTitle").textContent = t(kind);
+  $("listed").textContent = t("listed", { n: places.filter(p => p.kind === kind && usable(p)).length.toLocaleString("en-IN") });
+  $("results").replaceChildren(...list.map(row));
+  if (!at) $("results").replaceChildren(el("li", { className: "result soft", textContent: t("pick_hint") }));
+  $("where").textContent = at ? t("you_are", { name: atName }) : t("pick_hint");
+  drawGauges();
+}
+
+/* The nearest distance as a big number, with a bar that is fuller the closer it is. */
+function gauge(label, place) {
+  const meter = el("i", {});
+  meter.style.width = place ? Math.max(6, (1 - Math.min(place.km / 40, 1)) * 100) + "%" : "0";
+  meter.style.background = place && place.km >= 25 ? "#ef5a64" : place && place.km >= 10 ? "#f2a33c" : "#35c9c8";
+  return el("div", { className: "card gauge" }, el("span", { className: "small soft", textContent: label }),
+    el("b", { textContent: place ? t("km", { n: place.km.toFixed(1) }) : "–" }), el("div", { className: "meter" }, meter));
+}
+
+function drawGauges() {
+  const any = at && nearest(places, at, "hospital", 1)[0];
+  const major = at && nearest(places.filter(p => p.flags.includes("major")), at, "hospital", 1)[0];
+  $("gauges").replaceChildren(gauge(t("hospital"), any), gauge(t("major"), major));
+}
+
+function pick(p) {
+  picked = p.id;
+  drawList();
+  map.fit([p, at || p], 110);
+  marks();
+}
+
+function setPlace(point, name, gps) {
+  if (!inState(point)) return say(t("location_failed"));
+  say("");
+  at = point; atName = name || townAt(point); atGps = !!gps; picked = null;
+  drawList();
+  map.fit([at, ...found().slice(0, 4)], 90);
+  marks();
+  if (wantsSos) { wantsSos = false; countDown(); }
+}
+
+function locate(failed) {
+  if (!navigator.geolocation) return failed();
+  say(t("locating"));
+  navigator.geolocation.getCurrentPosition(
+    p => setPlace({ lat: p.coords.latitude, lon: p.coords.longitude }, "", true),
+    failed, { enableHighAccuracy: true, timeout: 12000 });
+}
+
+/* -- SOS ------------------------------------------------------------------ */
+function sos() {
+  if (atGps) return countDown();
+  const marked = at;  // a spot tapped on the map beats no location at all
+  wantsSos = true;
+  locate(() => {
+    if (marked && wantsSos) { wantsSos = false; say(""); return countDown(); }
+    say(t("sos_need_place"));
+  });
+}
+
+/* One press, three seconds to take it back. */
+function countDown() {
+  clearInterval(countTimer);
+  open = null; view = null; asking = false; merged = false; count = 3;
+  $("drawer").hidden = false;
+  delete seen.flow; delete seen.scene;
+  countTimer = setInterval(() => { if (--count <= 0) sendSos(); else drawDrawer(); }, 1000);
+  drawDrawer(); marks();
+}
+
+function cancelSos() { clearInterval(countTimer); count = 0; wantsSos = false; closeDrawer(); }
+
+async function sendSos() {
+  clearInterval(countTimer); count = 0;
+  await send({ lat: at.lat, lon: at.lon });
+}
+
+async function send(payload, known) {
+  try {
+    say("");
+    const made = await api("/api/report", payload);
+    adopt(made);
+    if (known && Object.keys(known).length)
+      view = await api("/api/answer", { id: open.id, token: open.token, answers: known });
+    drawDrawer(); marks();
+    return true;
+  } catch (e) {
+    if (e.status) { say(e.message); closeDrawer(); return false; }
+    queue([...recall("queue", []), { payload, known }]);  // no network
+    closeDrawer();
+    return false;
+  }
+}
+
+function adopt(made) {
+  open = { id: made.incident.id, token: made.token };
+  view = made.incident; merged = !!made.incident.merged; sendState = ""; unsent = null; answers = {};
+  remember("reports", [open, ...recall("reports", [])].slice(0, 5));
+  $("drawer").hidden = false;
+  history.replaceState(null, "", "#" + open.id);
+  drawMine();
+}
+
+/* -- no network: keep the report and send it later ----------------------- */
+function queue(items) {
+  remember("queue", items);
+  const box = $("queued");
+  box.hidden = !items.length;
+  if (!items.length) return;
+  const p = items[items.length - 1].payload;
+  box.replaceChildren(el("p", { textContent: t("queued") }),
+    el("p", { className: "row" }, link("108", "tel:108", { className: "button" }),
+      link(t("sms_location"), sms(recall("family", ""), t("sms_body", { link: mapLink(p) })), { className: "button" })));
+}
+
+async function flush() {
+  const items = recall("queue", []);
+  if (!items.length) return;
+  const [first, ...rest] = items;
+  try {
+    const made = await api("/api/report", first.payload);
+    queue(rest);
+    adopt(made);
+    if (first.known && Object.keys(first.known).length)
+      view = await api("/api/answer", { id: open.id, token: open.token, answers: first.known });
+    drawDrawer(); marks();
+  } catch (e) {
+    if (e.status) queue(rest);  // the server refused it: keeping it would repeat for ever
+    else queue(items);
+  }
+}
+
+/* -- your own reports ----------------------------------------------------- */
+function drawMine() {
+  const kept = recall("reports", []);
+  if (!changed("mine", [kept, lang, open && open.id])) return;
+  $("mine").replaceChildren(...kept.slice(0, 2).map(r =>
+    BUTTON(t("your_report", { id: r.id }), "report-mine", () => show(r))));
+}
+
+function show(report) {
+  const last = recall("last", null);
+  open = report; view = last && last.id === report.id ? last : null;
+  asking = false; merged = false; answers = {}; sendState = ""; unsent = null;
+  $("drawer").hidden = false;
+  history.replaceState(null, "", "#" + report.id);
+  delete seen.flow; delete seen.scene;
+  drawDrawer();  // the last answer kept on the phone, before the server is asked
+  if (view) marks();
+  poll();
+}
+
+async function poll() {
+  if (!open || $("drawer").hidden) return;
+  const asked = open;
+  try {
+    const latest = await api("/api/mine?id=" + encodeURIComponent(asked.id) + "&token=" + encodeURIComponent(asked.token));
+    if (open !== asked) return;
+    view = latest;
+    remember("last", latest);
+    say("");
+    drawDrawer();
+    if (changed("framed", view.asking && [view.id, view.asking.id])) frame();
+    if (changed("marks", [view.status, view.asking && view.asking.id, view.ambulance && [view.ambulance.lat, view.ambulance.lon]])) marks();
+  } catch (e) {
+    if (e.status !== 403) return say(t("offline"));
+    remember("reports", recall("reports", []).filter(r => r.token !== asked.token));
+    closeDrawer();
+  }
+}
+
+async function update(path, extra) {
+  try {
+    say("");
+    view = await api(path, { id: open.id, token: open.token, ...extra });
+    drawDrawer(); marks();
+    return true;
+  } catch (e) {
+    say(e.status ? e.message : t("offline"));
+    return false;
+  }
+}
+
+function closeDrawer() {
+  clearInterval(countTimer); count = 0;
+  stopSharing();
+  open = null; view = null; asking = false; turning = null;
+  $("drawer").hidden = true;
+  history.replaceState(null, "", "#");
+  drawMine();
+  if (map) marks();
+}
+
+/* -- the drawer ------------------------------------------------------------ */
+function countStep() {
+  return [el("h2", { textContent: t("sending_in", { name: atName }) }),
+    el("p", { className: "count", textContent: count }),
+    BUTTON(t("send_now"), "stop big", sendSos), BUTTON(t("cancel"), "big", cancelSos)];
+}
+
+function questionStep() {
+  const key = nextQuestion(answers);
+  const answer = async value => {
+    answers[key] = value;
+    if (nextQuestion(answers)) return drawDrawer();
+    if (await update("/api/answer", { answers })) asking = false;
+    else answers = {};
+    drawDrawer();
+  };
+  return [el("p", { className: "soft", textContent: t("question_of", { n: ["breathing", "head", "bone"].indexOf(key) + 1 }) }),
+    el("p", { className: "question", textContent: t("q_" + key) }),
+    ["yes", "no", "unsure"].map(v => BUTTON(t("answer_" + v), v === "yes" ? "stop big" : "big", () => answer(v))),
+    BUTTON(t("back"), "quiet", () => { asking = false; drawDrawer(); })];
+}
+
+function ambulanceLine(unit) {
+  return t("amb_" + unit.stage, { n: whole(unit.minutes_left) });
+}
+
+function resultStep() {
+  const parts = [el("h2", { textContent: view.id + "  " + view.place })];
+  const line = (text, cls) => parts.push(el("p", { className: cls || "", textContent: text }));
+  if (merged) parts.push(el("p", { className: "banner good", textContent: t("merged") }));
+  if (view.status === "alert") line(t("checking"));
+  if (view.status === "rejected") line(t("closed"));
+  if (view.status === "arrived") line(t("arrived"));
+  if (view.status === "no_hospital") line(t("no_hospital"), "question");
+  const door = view.asking;
+  if (door && !["no_hospital", "rejected"].includes(view.status)) {
+    parts.push(board(door, t("take_to"), t(door.source === "road" ? "road_minutes" : "about_minutes", { n: whole(door.minutes) }), view.status !== "accepted"));
+    parts.push(el("p", { className: "row" }, link(t("directions"), directions(door), { ...outside, className: "button" }),
+      door.phone ? link(t("call_place") + " " + door.phone, dial(door.phone), { className: "button" }) : null));
+    if (view.category) line(t("rule_" + view.category), "small");
+    if (view.status === "asking") line(t("asking"), "soft");
+    if (view.status === "accepted") parts.push(el("p", { className: "banner good", textContent: t("accepted") }));
+    if (view.then) line("→ " + view.then.name);
+    if (view.backup) parts.push(el("p", { className: "banner" }, t("backup") + " ",
+      el("b", { textContent: view.backup.name }), "  " + t("about_minutes", { n: whole(view.backup.minutes) }) + "  ",
+      link(t("directions"), directions(view.backup), outside)));
+    if (!door.checked) line(t("unchecked"), "small soft");
+  }
+  if (view.ambulance) parts.push(el("p", { className: "banner", textContent: ambulanceLine(view.ambulance) }));
+  if (["confirmed", "asking", "no_hospital"].includes(view.status))
+    parts.push(BUTTON(t(view.answers ? "change" : "answer_three"), view.answers ? "" : "go big",
+      () => { answers = {}; asking = true; drawDrawer(); }));
+  parts.push(el("details", {}, el("summary", { textContent: t("steps_title") }),
+    el("ol", { className: "steps" }, view.steps.map(s =>
+      el("li", {}, el("time", { textContent: clock(s.t) }), t("step_" + s.what))))));
+  return parts;
+}
+
+/* -- what the person at the scene can do ---------------------------------- */
+function ownVehicle() {
+  if (view.coming) return el("div", { className: "banner good" },
+    el("p", { textContent: t("coming_told", { vehicle: t("v_" + view.coming.vehicle) }) }),
+    // Only claimed once a position has really gone.
+    lastSent ? el("p", { textContent: t("sharing_position") }) : null,
+    watchId !== null && lastSent ? BUTTON(t("stop_sharing"), "quiet", () => { stopSharing(); drawDrawer(); }) : null);
+  return el("div", {}, el("h3", { textContent: t("own_title") }), el("p", { className: "small soft", textContent: t("own_hint") }),
+    el("div", { className: "choices" }, VEHICLES.map(v => BUTTON(t("v_" + v), "", async () => {
+      if (await update("/api/coming", { vehicle: v })) share();
+    }))));
+}
+
+function share() {
+  if (!navigator.geolocation || watchId !== null) return;
+  watchId = navigator.geolocation.watchPosition(p => {
+    if (!open || Date.now() - lastSent < 15000) return;
+    const point = { lat: p.coords.latitude, lon: p.coords.longitude };
+    if (!inState(point)) return;
+    lastSent = Date.now();
+    update("/api/position", point);
+  }, () => { stopSharing(); drawDrawer(); }, { enableHighAccuracy: true });
+}
+
+function stopSharing() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; lastSent = 0;
+}
+
+function turnedAway() {
+  const doors = [view.asking, view.then, view.backup].filter(Boolean);
+  const box = el("details", { open: !!turning }, el("summary", { textContent: t("turned_title") }));
+  if (!turning) box.append(el("p", { textContent: t("turned_which") }),
+    el("div", { className: "choices" }, [...new Map(doors.map(d => [d.id, d])).values()]
+      .map(d => BUTTON(d.name, "", () => { turning = d; drawDrawer(); }))));
+  else box.append(el("p", { textContent: turning.name + ": " + t("turned_why") }),
+    el("div", { className: "choices" }, WHY.map(why => BUTTON(t("why_" + why), "stop", async () => {
+      const hospital_id = turning.id;
+      turning = null;
+      await update("/api/turned_away", { hospital_id, why });
+    }))), BUTTON(t("back"), "quiet", () => { turning = null; drawDrawer(); }));
+  return box;
+}
+
+function claims() {
+  return view.turned_away.map(c => el("p", { className: "banner bad",
+    textContent: c.name + ": " + t("claim_" + c.state) }));
+}
+
+function familyBox() {
+  const input = el("input", { value: recall("family", ""), placeholder: "98xxxxxxxx, 94xxxxxxxx", inputMode: "tel" });
+  const send = link(t("family_send"), "#", { className: "button" });
+  send.onclick = () => {
+    const numbers = input.value.replace(/[^\d+,]/g, "");
+    remember("family", numbers);
+    send.href = sms(numbers, t("family_msg", { place: view.place, link: mapLink(view),
+      hospital: view.asking ? view.asking.name : "-" }));
+  };
+  return el("details", {}, el("summary", { textContent: t("family_title") }),
+    el("p", { className: "small soft", textContent: t("family_hint") }), input, send);
+}
+
+function detailsBox() {
+  return el("details", {}, el("summary", { textContent: t("scene_title") }), el("p", { textContent: t("how_many") }),
+    el("div", { className: "choices" }, [1, 2, 3, 4].map(n => BUTTON(n === 4 ? "4+" : String(n), "", async event => {
+      if (await update("/api/details", { injured: n })) say("");
+    }))));
+}
+
+function aid() {
+  return el("details", {}, el("summary", { textContent: t("aid_title") }),
+    el("ul", {}, ["aid1", "aid2", "aid3", "aid4"].map(k => el("li", { textContent: t(k) }))),
+    el("p", { className: "small soft", textContent: t("aid_source") }));
+}
+
+function drawDrawer() {
+  if ($("drawer").hidden) return;
+  const live = view && OPEN.includes(view.status);
+  const step = count > 0 ? "count" : !view ? "none" : asking ? "ask" : "result";
+  if (changed("flow", [step, count, view && { ...view, ambulance: view.ambulance && ambulanceLine(view.ambulance) }, lang, answers, merged])) {
+    const was = $("flow").querySelector("details");
+    const wasOpen = was && was.open;
+    const parts = step === "count" ? countStep() : step === "ask" ? questionStep() : step === "result" ? resultStep() : [];
+    $("flow").replaceChildren(...parts.flat().filter(Boolean));
+    if (wasOpen && $("flow").querySelector("details")) $("flow").querySelector("details").open = true;
+  }
+  const sceneKey = [step, live, view && [view.asking && view.asking.id, view.coming, view.turned_away, view.status], turning, watchId !== null, !!lastSent, lang];
+  if (changed("scene", sceneKey)) {
+    const shown = step === "result" && live;
+    $("scene").replaceChildren(...(shown ? [claims(), ownVehicle(), view.asking ? turnedAway() : null,
+      detailsBox(), familyBox(), aid()].flat().filter(Boolean) : []));
+  }
+  $("record").hidden = !(step === "result" && live);
+  $("photoLabel").textContent = t("record_photo");
+  $("videoLabel").textContent = t("record_video");
+  $("voiceLabel").textContent = t("record_voice");
+  $("recordHint").textContent = t("record_hint");
+  $("sendStatus").textContent = sendState ? t(sendState) : "";
+  $("resend").textContent = t("send_again");
+  $("resend").hidden = !unsent;
+  $("closeDrawer").textContent = t("close");
+  $("closeDrawer").hidden = step === "count";
+}
+
+function setSend(state, keep) { sendState = state; unsent = keep || null; drawDrawer(); }
+
+async function upload(report, file) {
+  setSend("sending");
+  const type = file.type || BY_ENDING[file.name.split(".").pop().toLowerCase()] || "";
+  try {
+    const response = await fetch("/api/media/" + report.id + "?token=" + encodeURIComponent(report.token),
+      { method: "POST", headers: { "Content-Type": type }, body: file });
+    if (!response.ok) throw new Error((await response.json()).error);
+    setSend("sent");
+  } catch (e) {
+    setSend("send_failed", { report, file });
+  }
+}
+
+for (const input of document.querySelectorAll("#record input")) {
+  input.onchange = () => {
+    const file = input.files[0];
+    input.value = "";  // choosing the same file again must still work
+    if (!file || !open) return;
+    if (file.size > MAX_MEDIA) return setSend("too_big");
+    upload(open, file);
+  };
+}
+$("resend").onclick = () => upload(unsent.report, unsent.file);
+$("report").onclick = sos;
+$("closeDrawer").onclick = closeDrawer;
+
+/* -- say or type what happened --------------------------------------------- */
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+let listening = null;
+
+function microphone() {
+  if (listening) return listening.stop();
+  const speech = new Speech();
+  speech.lang = lang === "ta" ? "ta-IN" : "en-IN";
+  speech.onresult = e => { $("words").value = [...e.results].map(r => r[0].transcript).join(" "); };
+  speech.onerror = () => say(t("mic_failed"));
+  speech.onend = () => { listening = null; $("mic").textContent = t("mic"); };
+  listening = speech;
+  $("mic").textContent = t("mic_stop");
+  speech.start();
+}
+
+async function readIt() {
+  const text = $("words").value.trim();
+  if (!text) return $("words").focus();
+  let heard;
+  try {
+    heard = await api("/api/understand", { text, ...(at ? { lat: at.lat, lon: at.lon } : {}) });
+  } catch (e) {
+    return say(e.status ? e.message : t("offline"));
+  }
+  const point = atGps ? at : heard.place || at;
+  const facts = [
+    point ? t("found_place", { name: atGps ? atName : heard.place ? nameOf({ ...heard.place, kind: "town" }) : atName }) : t("sos_need_place"),
+    heard.injured ? t("found_hurt", { n: heard.injured }) : null,
+    heard.vehicles.length ? t("found_vehicles", { list: heard.vehicles.map(v => t("veh_" + v)).join(", ") }) : null,
+    heard.signs.length ? t("found_signs", { list: heard.signs.map(s => t("sign_" + s)).join(", ") }) : null
+  ].filter(Boolean);
+  $("heard").replaceChildren(el("ul", {}, facts.map(f => el("li", { textContent: f }))),
+    point ? BUTTON(t("send_this"), "stop big", async () => {
+      if (!atGps && heard.place) setPlace(heard.place, nameOf({ ...heard.place, kind: "town" }));
+      const payload = { lat: point.lat, lon: point.lon, note: text.slice(0, 300),
+        vehicles: heard.vehicles.join(", "), ...(heard.injured ? { injured: heard.injured } : {}) };
+      open = null; view = null; delete seen.flow; delete seen.scene;
+      $("drawer").hidden = false;
+      if (await send(payload, heard.answers)) { $("words").value = ""; $("heard").replaceChildren(); }
+    }) : "");
+}
+
+$("readIt").onclick = readIt;
+$("mic").onclick = microphone;
+
+/* -- the chat ------------------------------------------------------------ */
+function bubble(text, who, extra) {
+  const node = el("div", { className: "msg" + (who ? " " + who : ""), textContent: text });
+  if (extra) node.append(...extra);
+  $("log").append(node);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+$("chatOpen").onclick = () => {
+  $("chat").hidden = false; $("chatOpen").hidden = true;
+  if (!$("log").children.length) bubble(t("chat_hello"));
+  $("question").focus();
+};
+$("chatClose").onclick = () => { $("chat").hidden = true; $("chatOpen").hidden = false; };
+$("ask").onsubmit = async event => {
+  event.preventDefault();
+  const text = $("question").value.trim();
+  if (!text) return;
+  $("question").value = "";
+  bubble(text, "me");
+  try {
+    const reply = await api("/api/ask", { text, lang, ...(at ? { lat: at.lat, lon: at.lon } : {}) });
+    const extra = [];
+    if (reply.places.length) extra.push(el("ol", { className: "results" }, reply.places.map(row)));
+    if (reply.action === "report")
+      extra.push(el("p", {}, BUTTON("SOS", "stop", () => { $("chatClose").onclick(); sos(); })));
+    bubble(reply.text, "", extra);
+  } catch (e) {
+    bubble(t("offline"));
+  }
+};
+
+/* -- words, start -------------------------------------------------------- */
+function words() {
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  offlineText = t("offline");
+  $("stateName").textContent = t("state_name");
+  $("heading").textContent = t("heading");
+  $("town").placeholder = t("town");
+  $("locate").textContent = t("use_location");
+  $("sosSub").textContent = t("sos_sub");
+  $("drillLink").textContent = t("drill");
+  $("controlLink").textContent = t("control");
+  $("describeTitle").textContent = t("describe");
+  $("describeHint").textContent = t("describe_hint");
+  $("mic").textContent = t(listening ? "mic_stop" : "mic");
+  $("micNote").textContent = t("mic_note");
+  $("readIt").textContent = t("read_it");
+  $("aidHome").replaceChildren(aid());
+  $("numbersTitle").textContent = t("numbers");
+  $("numbers").replaceChildren(...["108", "112", "100", "101", "1033"].map(n =>
+    el("a", { href: "tel:" + n }, el("b", { textContent: n }), el("span", { textContent: t("n" + n) }))));
+  for (const id of ["nk48", "rights", "legend", "unchecked", "distances", "prototype", "simulated", "unreviewed"])
+    $(id).textContent = t(id);
+  $("legendNear").textContent = t("legend_near");
+  $("legendFar").textContent = t("legend_far");
+  $("legendHeight").textContent = t("legend_height");
+  $("keys").replaceChildren(...["major", "other", "checked", "police", "fire", "ambulance"].map(k =>
+    el("span", {}, el("i", { className: "key " + k }), t("key_" + k))));
+  $("chatOpen").textContent = $("chatTitle").textContent = t("chat");
+  $("question").placeholder = t("chat_box");
+  $("chatSend").textContent = t("chat_send");
+  $("kinds").replaceChildren(...KINDS.map(k => {
+    const chip = BUTTON(t(k), "", () => { kind = k; picked = null; words(); if (at) map.fit([at, ...found().slice(0, 4)], 90); marks(); });
+    chip.setAttribute("aria-pressed", k === kind);
+    return chip;
+  }));
+  drawList();
+}
+
+function setLanguage(code) {
+  lang = code;
+  try { localStorage.setItem("lang", code); } catch (e) { /* blocked */ }
+  for (const b of $("languages").children) b.setAttribute("aria-pressed", b.value === code);
+  if (at) atName = townAt(at);
+  delete seen.flow; delete seen.scene;
+  words(); marks(); drawDrawer(); drawMine(); queue(recall("queue", []));
+}
+
+// The panel starts below any warning, so "call 108" is never hidden behind it.
+function clearWarnings() {
+  const low = Math.max(0, ...[$("problem"), $("queued")].filter(b => !b.hidden)
+    .map(b => b.getBoundingClientRect().bottom));
+  $("drawer").style.top = low ? low + 8 + "px" : "";
+}
+for (const id of ["problem", "queued"])
+  new MutationObserver(clearWarnings).observe($(id), { attributes: true, childList: true, subtree: true });
+addEventListener("resize", clearWarnings);
+
+$("locate").onclick = () => locate(() => say(t("location_failed")));
+$("town").onchange = async () => {
+  const typed = $("town").value.trim();
+  if (!typed) return;
+  let place = towns.find(p => p.name.toLowerCase() === typed.toLowerCase() || p.ta === typed);
+  if (!place) {  // an area or a village
+    try { place = (await api("/api/where?q=" + encodeURIComponent(typed))).place; }
+    catch (e) { return say(t("offline")); }
+  }
+  if (place) setPlace({ lat: place.lat, lon: place.lon }, nameOf({ ...place, kind: "town" }));
+  else say(t("location_failed"));
+};
+$("zoomIn").onclick = () => map.zoom(1.5);
+$("zoomOut").onclick = () => map.zoom(1 / 1.5);
+$("zoomAll").onclick = () => map.whole();
+
+(async () => {
+  [strings, { places }, checked] = await Promise.all([kept("/api/strings"), kept("/api/places"), kept("/api/checked")]);
+  const shapes = await kept("/api/map");
+  towns = places.filter(p => p.kind === "town");
+  const names = [...new Set(towns.map(p => p.name))].sort();
+  $("towns").replaceChildren(...names.map(name => el("option", { value: name })));
+  map = new DotMap($("map"), point => { $("town").value = ""; setPlace(point); });
+  map.setShapes(shapes.outline, shapes.roads, towns);
+  map.setHeights(places.filter(p => p.kind === "hospital"));
+  map.setCentres(places.filter(p => p.flags.includes("major")), "cover");
+  $("languages").replaceChildren(...["en", "ta"].map(code =>
+    Object.assign(BUTTON(strings[code].language_name, "", () => setLanguage(code)), { value: code })));
+  $("mic").hidden = $("micNote").hidden = !Speech;
+  let chosen = null;
+  try { chosen = localStorage.getItem("lang"); } catch (e) { /* blocked */ }
+  setLanguage(chosen in strings ? chosen : navigator.language.startsWith("ta") ? "ta" : "en");
+  const wanted = recall("reports", []).find(r => r.id === location.hash.slice(1));
+  if (wanted) show(wanted);
+  setInterval(poll, 2000);
+  setInterval(flush, 10000);
+  addEventListener("online", flush);
+  flush();
+  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
+})().catch(e => say(e.message));
+</script>
+</body>
+</html>

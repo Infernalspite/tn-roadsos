@@ -1,0 +1,9 @@
+id,name,lat,lon,phone,landmark,emergency_day,emergency_night,ct_day,ct_night,neuro_day,neuro_night,ortho_day,ortho_night,surgeon_day,surgeon_night,blood,pmrahat_designated,source,checked_by,checked_on
+H01,SYNTHETIC Market Road Clinic,22.50359,77.50583,,near the vegetable market,yes,yes,no,no,no,no,no,no,no,no,no,no,SYNTHETIC,SYN,2026-12-24
+H02,SYNTHETIC District Hospital,22.50898,77.48542,,opposite the water tank,yes,yes,yes,yes,yes,no,yes,yes,yes,yes,yes,yes,SYNTHETIC,SYN,2026-12-24
+H03,SYNTHETIC Trauma and Neuro Centre,22.54042,77.52917,,beside the flyover,yes,yes,yes,yes,yes,yes,yes,yes,yes,yes,yes,yes,SYNTHETIC,SYN,2026-12-24
+H04,SYNTHETIC Bone and Joint Nursing Home,22.49102,77.50972,,behind the post office,yes,no,no,no,no,no,yes,no,no,no,no,no,SYNTHETIC,SYN,2026-12-24
+H05,SYNTHETIC Shri Lakshmi Venkateshwara Multispeciality Hospital and Research Centre,22.47305,77.51945,,"old bypass road, near petrol pump",yes,yes,yes,yes,no,no,yes,no,yes,yes,yes,yes,SYNTHETIC,SYN,2026-12-24
+H06,SYNTHETIC Old Town Hospital,22.49551,77.49222,,clock tower,yes,yes,yes,yes,yes,yes,yes,yes,yes,yes,yes,no,SYNTHETIC,SYN,2026-10-20
+H07,SYNTHETIC Highway Health Centre,22.45688,77.54084,,highway toll gate,unknown,unknown,no,no,no,no,no,no,no,no,unknown,yes,SYNTHETIC,SYN,2026-12-24
+H08,SYNTHETIC Lakeview Hospital,22.52695,77.46597,,lake road,,,,,,,,,,,,,SYNTHETIC,,

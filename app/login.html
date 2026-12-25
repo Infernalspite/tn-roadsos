@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in: TN RoadSOS</title>
+<link rel="stylesheet" href="/app/common.css">
+<link rel="icon" href="/app/icon.svg">
+</head>
+<body>
+<main class="centre">
+  <div class="brand">TN RoadSOS <small>control room and hospital desks</small></div>
+  <p class="problem" id="problem" role="alert" hidden></p>
+  <form id="form" class="card">
+    <label for="name">Name</label>
+    <input id="name" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="go">Sign in</button>
+  </form>
+  <p class="small soft">The first run makes a login and writes it to <code>out/live/first_login.txt</code> on the computer running the server. To report an accident no login is needed: <a href="/">go to the public screen</a>.</p>
+</main>
+<script src="/app/common.js"></script>
+<script>
+"use strict";
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  say("");
+  try {
+    const { user } = await api("/api/login", { username: $("name").value, password: $("password").value });
+    const wanted = new URLSearchParams(location.search).get("next");
+    // Only our own two pages: a link cannot send someone elsewhere after signing in.
+    const allowed = user.role === "hospital" ? ["/hospital"] : ["/control", "/hospital"];
+    location.replace(allowed.includes(wanted) ? wanted : allowed[0]);
+  } catch (e) {
+    say(e.message);
+  }
+};
+</script>
+</body>
+</html>

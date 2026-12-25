@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driver survey</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Nirmala UI', 'Noto Sans', system-ui, sans-serif; color: #000;
+         background: #fff; font-size: 17px; line-height: 1.4; }
+  main { max-width: 34rem; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 0 0 12px; }
+  label { display: block; font-weight: 700; margin: 14px 0 6px; }
+  select, input, button { font: inherit; width: 100%; min-height: 50px; border: 2px solid #000;
+         border-radius: 6px; padding: 8px 12px; background: #fff; color: #000; }
+  button { cursor: pointer; font-weight: 700; }
+  button.main { background: #000; color: #fff; margin-top: 16px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px solid #0b57d0; }
+  .say { border-left: 6px solid #000; padding: 4px 0 4px 12px; }
+  .question { font-size: 1.7rem; font-weight: 700; line-height: 1.3; margin: 18px 0; }
+  .timer { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .list button { text-align: left; margin-top: 8px; font-weight: 400; }
+  .list small { display: block; color: #444; }
+  .pair { display: flex; gap: 8px; margin-top: 12px; }
+  .warn { border: 3px solid #b3001b; color: #b3001b; padding: 8px 12px; font-weight: 700; margin-bottom: 12px; }
+  textarea { width: 100%; height: 9rem; font: 12px monospace; margin-top: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="warn" id="synthetic" hidden>SYNTHETIC demo list. Do not use these answers.</div>
+  <div class="warn" id="nostore" hidden>This browser is not saving. Export after every driver.</div>
+
+  <section id="setup">
+    <h1>Driver survey</h1>
+    <p class="say">"We are students working on getting accident victims to the right hospital.
+      Can I ask three quick questions? We will not record your name, number or vehicle.
+      You can stop whenever you like."</p>
+    <label for="stand">Stand</label>
+    <select id="stand"></select>
+    <label for="phase">Which visit</label>
+    <select id="phase">
+      <option value="baseline">Baseline (before any card)</option>
+      <option value="with_card">With the card in hand</option>
+      <option value="recall">Next day, card not shown</option>
+    </select>
+    <label for="had">Did this driver get a card from us before today's questions?</label>
+    <select id="had"><option value="no">No</option><option value="yes">Yes</option></select>
+    <button class="main" id="begin">Start with this driver</button>
+    <p id="count"></p>
+    <div class="pair">
+      <button id="export">Export CSV</button>
+      <button id="clear">Delete saved answers</button>
+    </div>
+    <textarea id="copy" hidden readonly aria-label="CSV text"></textarea>
+  </section>
+
+  <section id="ask" hidden>
+    <div id="step"></div>
+    <p class="question" id="question"></p>
+    <button class="main" id="go">I have read it: start timer</button>
+    <div id="answer" hidden>
+      <div class="timer" id="timer" aria-live="off"></div>
+      <input id="search" type="search" placeholder="Search hospital" autocomplete="off"
+             aria-label="Search hospital">
+      <div class="pair">
+        <button id="dontknow">Don't know</button>
+        <button id="other">Other</button>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="pair">
+      <button id="undo">Undo last answer</button>
+      <button id="stop">Driver stopped</button>
+    </div>
+  </section>
+
+  <section id="done" hidden>
+    <h1>Three answers saved</h1>
+    <p class="say" id="after"></p>
+    <button class="main" id="next">Next driver</button>
+  </section>
+</main>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const KEY = "firstdoor-survey";
+const CATEGORY = { 1: "head", 2: "airway_bleeding", 3: "fracture" };
+const SETS = { baseline: "B", with_card: "C", recall: "R" };
+const AFTER = {
+  baseline: "Now give the card and ask the three with-card questions.",
+  with_card: "Tell them the right destinations and leave them the card. Come back tomorrow without showing it.",
+  recall: "Tell them the right destinations and hand them a card, so nobody leaves with a wrong idea."
+};
+
+let store = { device: Math.random().toString(36).slice(2, 6), next: 1, rows: [] };
+let saving = true;
+try {
+  const saved = localStorage.getItem(KEY);
+  if (saved) store = JSON.parse(saved);
+  localStorage.setItem(KEY, JSON.stringify(store));
+} catch (e) { saving = false; }
+$("nostore").hidden = saving;
+$("synthetic").hidden = !D.synthetic;
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); }
+  catch (e) { saving = false; $("nostore").hidden = false; }
+  $("count").textContent = store.rows.length + " answers saved on this phone.";
+}
+
+let visit = null, started = 0, ticking = 0;
+
+function show(id) {
+  for (const s of ["setup", "ask", "done"]) $(s).hidden = s !== id;
+  window.scrollTo(0, 0);
+}
+
+function question() {
+  clearInterval(ticking);
+  const id = SETS[visit.phase] + (visit.index + 1);
+  $("step").textContent = "Question " + (visit.index + 1) + " of 3 (" + id + "). Read it exactly.";
+  $("question").textContent = D.scenarios[id];
+  $("go").hidden = false;
+  $("answer").hidden = true;
+}
+
+function record(named, otherName) {
+  const now = new Date(), two = n => String(n).padStart(2, "0");
+  const n = visit.index + 1;
+  store.rows.push({
+    // device-visit-question: lets the report count drivers without naming any
+    response_id: store.device + "-" + String(visit.number).padStart(3, "0") + "-" + n,
+    stand_id: visit.stand,
+    date: now.getFullYear() + "-" + two(now.getMonth() + 1) + "-" + two(now.getDate()),
+    time: two(now.getHours()) + ":" + two(now.getMinutes()),
+    phase: visit.phase,
+    had_card_before: visit.had,
+    scenario_id: SETS[visit.phase] + n,
+    category: CATEGORY[n],
+    named_hospital_id: named,
+    other_name: otherName || "",
+    seconds: ((Date.now() - started) / 1000).toFixed(1),
+    notes: D.synthetic ? "SYNTHETIC" : ""
+  });
+  visit.index += 1;
+  save();
+  if (visit.index < 3) return question();
+  clearInterval(ticking);
+  $("after").textContent = AFTER[visit.phase];
+  show("done");
+}
+
+function list() {
+  const want = $("search").value.trim().toLowerCase();
+  $("list").replaceChildren(...D.hospitals
+    .filter(h => (h.name + " " + h.landmark).toLowerCase().includes(want))
+    .map(h => {
+      const b = document.createElement("button");
+      b.textContent = h.name;
+      if (h.landmark) {
+        const s = document.createElement("small");
+        s.textContent = h.landmark;
+        b.append(s);
+      }
+      b.onclick = () => record(h.id);
+      return b;
+    }));
+}
+
+function csv() {
+  const cell = v => {
+    let t = String(v == null ? "" : v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t;
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  return [D.columns.join(",")]
+    .concat(store.rows.map(r => D.columns.map(c => cell(r[c])).join(",")))
+    .join("\r\n") + "\r\n";
+}
+
+for (const s of D.stands) $("stand").add(new Option(s.name, s.id));
+$("phase").onchange = () => { $("had").value = $("phase").value === "recall" ? "yes" : "no"; };
+$("begin").onclick = () => {
+  if (!$("stand").value) return;
+  visit = { stand: $("stand").value, phase: $("phase").value, had: $("had").value, index: 0,
+            number: store.next++ };
+  save();
+  show("ask");
+  question();
+};
+$("go").onclick = () => {
+  started = Date.now();
+  $("go").hidden = true;
+  $("answer").hidden = false;
+  $("search").value = "";
+  list();
+  const tick = () => { $("timer").textContent = Math.floor((Date.now() - started) / 1000) + " s"; };
+  tick();
+  ticking = setInterval(tick, 500);
+};
+$("search").oninput = list;
+$("dontknow").onclick = () => record("dont_know");
+$("other").onclick = () => {
+  const stopped = Date.now();
+  const name = prompt("Hospital name only. Never write a person's name.");
+  if (name && name.trim()) {
+    started += Date.now() - stopped;  // typing is not thinking time
+    record("other", name.trim());
+  }
+};
+$("undo").onclick = () => {
+  if (!visit || visit.index === 0) return;
+  store.rows.pop();
+  visit.index -= 1;
+  save();
+  question();
+};
+$("stop").onclick = () => { clearInterval(ticking); show("setup"); };
+$("next").onclick = () => {
+  if (visit.phase === "baseline") {
+    $("phase").value = "with_card";
+    $("had").value = "no";
+  } else {
+    $("phase").value = "baseline";
+    $("had").value = "no";
+  }
+  show("setup");
+};
+$("export").onclick = () => {
+  const text = csv();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  link.download = "survey_" + store.device + ".csv";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  $("copy").value = text;
+  $("copy").hidden = false;
+};
+$("clear").onclick = () => {
+  if (confirm("Delete " + store.rows.length + " saved answers? Export them first.")) {
+    store.rows = [];
+    save();
+    $("copy").hidden = true;
+  }
+};
+save();
+</script>
+</body>
+</html>

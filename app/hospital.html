@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital desk: TN RoadSOS</title>
+<link rel="stylesheet" href="/app/common.css">
+<link rel="icon" href="/app/icon.svg">
+</head>
+<body>
+<p class="problem" id="problem" role="alert" hidden></p>
+<main class="desk">
+  <p class="row"><span class="soft small" id="who"></span> <button class="quiet" id="signOut" type="button">Sign out</button>
+    <a href="/control" class="small" id="back" hidden>Control room</a></p>
+  <p class="soft small">Practice screen. No real hospital is connected.</p>
+  <h1 id="name"></h1>
+  <p id="others" class="row"></p>
+  <div id="incoming"></div>
+  <div id="ours"></div>
+  <details id="shift" hidden><summary>Shift check-in: what can you take?</summary><div id="form"></div></details>
+</main>
+<script src="/app/common.js"></script>
+<script>
+"use strict";
+window.onSignedOut = () => location.replace("/login?next=/hospital");
+const CAPS = { emergency: "Emergency room", ct: "CT scan", neuro: "Neurosurgeon", ortho: "Orthopaedic surgeon", surgeon: "General surgeon" };
+let latest = null, refusing = null, chosen = new URLSearchParams(location.search).get("id") || "";
+
+function caseBox(i) {
+  const id = latest.hospital.id;
+  const box = el("div", { className: "case " + (i.category || "") },
+    el("h2", { textContent: CATEGORY[i.category] || "Accident" }),
+    el("p", { textContent: "From " + i.place + ". About " + whole(i.minutes) + " min away. " + i.id + ", priority " + PRIORITY[i.priority].toLowerCase() + "." }));
+  if (i.coming) box.append(el("p", { className: "banner" }, el("b", { textContent: "Arriving by " + latest.vehicles[i.coming.vehicle] + ", not by ambulance." })));
+  else if (i.ambulance) box.append(el("p", { className: "small soft", textContent: "SIMULATED " + i.ambulance.kind + " ambulance, " + (i.ambulance.stage === "on_way" ? "on the way" : i.ambulance.stage.replace(/_/g, " ")) + "." }));
+  const said = i.reports.map(r => [r.injured ? r.injured + " hurt" : "", r.vehicles || "", r.note || ""].filter(Boolean).join(", ")).filter(Boolean);
+  if (said.length) box.append(el("ul", {}, said.map(text => el("li", { textContent: text }))));
+  const sent = recordings(i);
+  if (sent) box.append(sent);
+  if (i.status === "accepted") {
+    box.append(el("p", {}, el("b", { textContent: "You accepted. Get ready." })));
+    return box;
+  }
+  if (refusing !== i.id) {
+    box.append(BUTTON("We can take them", "big go", () => act("/api/reply", { id: i.id, hospital_id: id, accept: true })),
+      BUTTON("Cannot take", "big stop", () => { refusing = i.id; render(latest); }));
+    return box;
+  }
+  box.append(el("p", {}, el("b", { textContent: "Why not? One press sends them on." })));
+  for (const [why, text] of Object.entries(latest.reasons))
+    box.append(BUTTON(text, "big", () => { refusing = null; act("/api/reply", { id: i.id, hospital_id: id, accept: false, why }); }));
+  box.append(el("p", {}, BUTTON("Back", "quiet", () => { refusing = null; render(latest); })));
+  return box;
+}
+
+function checkIn(desk) {
+  const selects = {};
+  const grid = el("div", { className: "form-grid" }, el("span", {}), el("b", { textContent: "Day" }), el("b", { textContent: "Night" }));
+  for (const [cap, label] of Object.entries(CAPS)) {
+    grid.append(el("span", { textContent: label }));
+    for (const when of ["day", "night"]) {
+      const key = cap + "_" + when;
+      selects[key] = el("select", { ariaLabel: label + " at " + when },
+        ["unknown", "yes", "no"].map(v => el("option", { value: v, textContent: v })));
+      selects[key].value = desk.caps[key] || "unknown";
+      grid.append(selects[key]);
+    }
+  }
+  const note = el("p", { className: "small soft", textContent: desk.checked_on ? "Last check-in or phone check: " + desk.checked_on : "Never checked." });
+  return [note, grid, BUTTON("Save check-in", "big go", async () => {
+    const caps = Object.fromEntries(Object.entries(selects).map(([k, s]) => [k, s.value]));
+    if (await act("/api/check", { hospital_id: desk.hospital.id, caps, note: "shift check-in" })) delete seen.form;
+  })];
+}
+
+function render(desk) {
+  latest = desk;
+  $("who").textContent = desk.user.username + ", " + desk.user.role;
+  $("back").hidden = desk.user.role === "hospital";
+  $("name").textContent = desk.hospital ? desk.hospital.name : "No hospital has a request yet";
+  if (desk.hospital) chosen = desk.hospital.id;
+  if (changed("others", desk.waiting))
+    $("others").replaceChildren(...desk.waiting.map(w => BUTTON("Request at " + w.name, "", () => { chosen = w.id; refusing = null; refresh(); })));
+  const cases = [desk.hospital && desk.hospital.id, desk.requests.map(r => [r.id, r.status, r.minutes, r.coming, r.reports.length, (r.media || []).length, r.ambulance && r.ambulance.stage, r.category, r.priority]), refusing];
+  if (changed("incoming", cases)) {
+    const parts = desk.requests.map(caseBox);
+    if (!parts.length) parts.push(el("p", { className: "question", textContent: "Nobody on the way." }));
+    $("incoming").replaceChildren(...parts);
+  }
+  if (changed("ours", [desk.hospital && desk.hospital.id, desk.refused])) {
+    const parts = [];
+    if (desk.refused.length) parts.push(el("p", { className: "banner bad", textContent: "Not being offered to others for: " + desk.refused.join(", ") + "." }),
+      BUTTON("We can take patients again", "", () => act("/api/restore", { hospital_id: desk.hospital.id })));
+    $("ours").replaceChildren(...parts);
+  }
+  $("shift").hidden = !desk.hospital;
+  if (desk.hospital && changed("form", [desk.hospital.id, desk.caps, desk.checked_on])) $("form").replaceChildren(...checkIn(desk));
+}
+
+$("signOut").onclick = async () => { await api("/api/logout", {}); location.replace("/login"); };
+watch(render, () => "/api/desk?hospital=" + encodeURIComponent(chosen));
+</script>
+</body>
+</html>

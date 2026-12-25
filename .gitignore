@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+out/
+dist/
+models/
+videos/
+data_public/
+config.json
+backup/
+
+# personal tool settings

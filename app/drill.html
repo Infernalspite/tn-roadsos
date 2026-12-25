@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where would you take them?</title>
+<link rel="stylesheet" href="/app/common.css">
+<link rel="icon" href="/app/icon.svg">
+</head>
+<body>
+<main class="centre">
+  <div class="row" id="languages"></div>
+  <p class="problem" id="problem" role="alert" hidden></p>
+  <h1 id="heading"></h1>
+  <p class="question" id="ask"></p>
+  <div class="choices" id="choices"></div>
+  <div id="result" aria-live="polite"></div>
+  <p class="soft" id="score"></p>
+  <p><a href="/" id="home"></a></p>
+  <p class="small soft" id="prototype"></p>
+</main>
+<script src="/app/common.js"></script>
+<script>
+"use strict";
+let strings, lang = "en", question = null, answer = null, right = 0, done = 0;
+const t = (key, values) => (strings[lang].app[key] || strings.en.app[key] || key)
+  .replace(/\{(\w+)\}/g, (all, name) => values && name in values ? values[name] : all);
+
+function paint() {
+  document.documentElement.lang = lang;
+  $("heading").textContent = document.title = t("drill_title");
+  $("home").textContent = t("drill_back");
+  $("prototype").textContent = t("prototype");
+  $("score").textContent = done ? t("drill_score", { right, n: done }) : "";
+  for (const b of $("languages").children) b.setAttribute("aria-pressed", b.value === lang);
+  if (!question) return;
+  $("ask").textContent = t("drill_q", { town: (lang === "ta" && question.town_ta) || question.town,
+    case: t("case_" + question.category) });
+  $("choices").replaceChildren(...question.choices.map(c => {
+    const b = BUTTON(c.name + "  (" + t("km", { n: c.km }) + ")", "", () => choose(c.id));
+    if (answer) {
+      b.disabled = true;
+      if (c.id === answer.right_id) b.className = "right";
+      else if (c.id === answer.chosen) b.className = "wrong";
+    }
+    return b;
+  }));
+  $("result").replaceChildren(...(answer ? [
+    el("p", { className: "banner " + (answer.correct ? "good" : "bad"),
+      textContent: answer.correct ? t("drill_right") : t("drill_wrong", { name: answer.right }) }),
+    el("p", { textContent: t("rule_" + answer.category) }),
+    el("p", { className: "small soft", textContent: t("drill_basis_" + answer.basis) }),
+    BUTTON(t("drill_next"), "go", next)] : []));
+}
+
+async function choose(chosen) {
+  if (answer) return;
+  try {
+    say("");
+    answer = { ...await api("/api/drill", { key: question.key, chosen }), chosen };
+    done++; right += answer.correct ? 1 : 0;
+  } catch (e) {
+    say(e.message);
+  }
+  paint();
+}
+
+async function next() {
+  answer = null;
+  try {
+    say("");
+    question = await api("/api/drill");
+  } catch (e) {
+    say(e.message);
+  }
+  paint();
+}
+
+(async () => {
+  strings = await kept("/api/strings");
+  try { lang = localStorage.getItem("lang") in strings ? localStorage.getItem("lang") : "en"; } catch (e) { /* blocked */ }
+  $("languages").replaceChildren(...["en", "ta"].map(code =>
+    Object.assign(BUTTON(strings[code].language_name, "", () => {
+      lang = code;
+      try { localStorage.setItem("lang", code); } catch (e) { /* blocked */ }
+      paint();
+    }), { value: code })));
+  await next();
+})().catch(e => say(e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+route_id,from_id,to_id,date,start_time,actual_minutes,weather,setting,vehicle
+SYNTHETIC-R1,S01,H01,2026-12-25,11:00,2.5,dry,urban,two-wheeler
+SYNTHETIC-R2,S01,H02,2026-12-25,11:30,5.7,dry,urban,two-wheeler
+SYNTHETIC-R3,S01,H03,2026-12-25,21:00,15.6,dry,urban,two-wheeler
+SYNTHETIC-R4,S02,H02,2026-12-25,12:00,2.2,dry,urban,two-wheeler
+SYNTHETIC-R5,S02,H03,2026-12-25,21:30,22.5,dry,urban,two-wheeler
+SYNTHETIC-R6,S03,H05,2026-12-25,15:00,5.4,dry,rural,two-wheeler
+SYNTHETIC-R7,S03,H02,2026-12-25,15:30,26.3,dry,rural,two-wheeler
+SYNTHETIC-R8,S03,H07,2026-12-25,22:00,2.5,dry,rural,two-wheeler

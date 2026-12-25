@@ -6,24 +6,24 @@
      "heat"    the same, dimmed, with the ground around each open accident lit red.
      "density" colour and height: how many recorded accidents are around that spot. */
 
-const shield = colour => '<path fill="' + colour + '" d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z"/><path fill="#0a1115" d="M10.600 7h2.800v3.600H17v2.800h-3.600V17h-2.800v-3.600H7v-2.800h3.600z"/>';
+const shield = colour => '<path fill="' + colour + '" d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z"/><path fill="#fff" d="M10.600 7h2.800v3.600H17v2.800h-3.600V17h-2.800v-3.600H7v-2.800h3.600z"/>';
 /* Hospital colours: red medical college or district, blue any other, green checked by phone. */
-const HOSPITAL = { major: "#ff6b6f", other: "#6aa8ff", checked: "#a5e65f" };
+const HOSPITAL = { major: "#d0433a", other: "#3f66d0", checked: "#2f8f55" };
 const ICONS = {
   hospital: shield(HOSPITAL.other),
   hospital_major: shield(HOSPITAL.major),
   hospital_checked: shield(HOSPITAL.checked),
-  police: '<path fill="#9887ef" d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z"/><path fill="#1c1030" d="M12 7l1.500 3.200 3.500.4-2.600 2.400.7 3.500-3.100-1.800-3.100 1.800.7-3.500L7 10.600l3.500-.4z"/>',
-  fire: '<circle cx="12" cy="12" r="10" fill="#ffd84d"/><path fill="#3a2a00" d="M12.500 5c1 3 4.500 4.500 4.500 8.500a5 5 0 01-10 0c0-2 1-3.300 2.200-4.300.1 1.400.8 2.200 1.700 2.500C10.300 9 11 6.800 12.500 5z"/>',
-  camera: '<circle cx="12" cy="12" r="10" fill="#1d3037"/><path fill="#e7f0f2" d="M6 9h8v6H6zm9 2l4-2v6l-4-2z"/>',
-  hotspot: '<circle cx="12" cy="12" r="9" fill="rgba(239,90,100,.35)" stroke="#ef5a64" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#ef5a64"/>',
-  ambulance: '<circle cx="12" cy="12" r="10" fill="#f2a33c"/><path fill="#2a1a04" d="M10.500 6.500h3v4h4v3h-4v4h-3v-4h-4v-3h4z"/>',
-  puncture: '<circle cx="12" cy="12" r="8" fill="none" stroke="#f2a33c" stroke-width="4"/><circle cx="12" cy="12" r="2" fill="#f2a33c"/>',
-  repair: '<path fill="#f2a33c" d="M21 6.500a5.500 5.500 0 01-7.300 5.200l-7.400 8.600-3-3 8.600-7.400A5.500 5.500 0 0118.500 3L15 6.500 17.500 9 21 5.500z"/>',
-  showroom: '<path fill="#c9bcf7" d="M3 9l2-5h14l2 5v2h-1v9H4v-9H3zm5 4v5h8v-5z"/>',
-  accident: '<path fill="#ef5a64" d="M12 2l11 19H1z"/><path fill="#2a0607" d="M11 9h2v6h-2zm0 7.500h2v2h-2z"/>',
-  closed: '<circle cx="12" cy="12" r="9" fill="#5f747b"/><path stroke="#0a1115" stroke-width="2.500" fill="none" d="M7 7l10 10M17 7L7 17"/>',
-  you: '<circle cx="12" cy="12" r="9" fill="#e7f0f2"/><circle cx="12" cy="12" r="4" fill="#ef5a64"/>'
+  police: '<path fill="#6a58c8" d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z"/><path fill="#fff" d="M12 7l1.500 3.200 3.500.4-2.600 2.400.7 3.500-3.100-1.800-3.100 1.800.7-3.500L7 10.600l3.500-.4z"/>',
+  fire: '<circle cx="12" cy="12" r="10" fill="#e8b813"/><path fill="#241c00" d="M12.500 5c1 3 4.500 4.500 4.500 8.500a5 5 0 01-10 0c0-2 1-3.300 2.200-4.300.1 1.400.8 2.200 1.700 2.500C10.300 9 11 6.800 12.500 5z"/>',
+  camera: '<circle cx="12" cy="12" r="10" fill="#141413"/><path fill="#fff" d="M6 9h8v6H6zm9 2l4-2v6l-4-2z"/>',
+  hotspot: '<circle cx="12" cy="12" r="9" fill="rgba(196,45,38,.25)" stroke="#c42d26" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#c42d26"/>',
+  ambulance: '<circle cx="12" cy="12" r="10" fill="#e0801f"/><path fill="#fff" d="M10.500 6.500h3v4h4v3h-4v4h-3v-4h-4v-3h4z"/>',
+  puncture: '<circle cx="12" cy="12" r="8" fill="none" stroke="#e0801f" stroke-width="4"/><circle cx="12" cy="12" r="2" fill="#e0801f"/>',
+  repair: '<path fill="#e0801f" d="M21 6.500a5.500 5.500 0 01-7.300 5.200l-7.400 8.600-3-3 8.600-7.400A5.500 5.500 0 0118.500 3L15 6.500 17.500 9 21 5.500z"/>',
+  showroom: '<path fill="#6a58c8" d="M3 9l2-5h14l2 5v2h-1v9H4v-9H3zm5 4v5h8v-5z"/>',
+  accident: '<path fill="#c42d26" d="M12 2l11 19H1z"/><path fill="#fff" d="M11 9h2v6h-2zm0 7.500h2v2h-2z"/>',
+  closed: '<circle cx="12" cy="12" r="9" fill="#8b877d"/><path stroke="#fff" stroke-width="2.500" fill="none" d="M7 7l10 10M17 7L7 17"/>',
+  you: '<circle cx="12" cy="12" r="9" fill="#141413"/><circle cx="12" cy="12" r="4" fill="#dcf26c"/>'
 };
 /* What stands inside a marker: drawn in the marker's own colour. */
 const GLYPHS = {
@@ -35,7 +35,7 @@ const GLYPHS = {
   ambulance: "M2 7h12v10H2zm13 3h4l3 3v4h-7zM6 9v2H4v2h2v2h2v-2h2v-2H8V9z"
 };
 const marker = glyph => '<svg viewBox="0 0 46 58" aria-hidden="true"><path fill="currentColor" d="M23 57S4 35 4 21a19 19 0 0138 0c0 14-19 36-19 36z"/>' +
-  '<circle cx="23" cy="21" r="14" fill="#0a1115"/><path fill="currentColor" fill-rule="evenodd" transform="translate(12.200 10.200) scale(.9)" d="' + glyph + '"/></svg>';
+  '<circle cx="23" cy="21" r="14" fill="#fff"/><path fill="currentColor" fill-rule="evenodd" transform="translate(12.200 10.200) scale(.9)" d="' + glyph + '"/></svg>';
 
 const CITIES = new Set(["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli",
   "Vellore", "Erode", "Thoothukudi", "Thanjavur", "Dindigul", "Nagercoil", "Cuddalore", "Hosur"]);
@@ -44,8 +44,8 @@ const TILT = 0.82;    // the ground is seen at an angle
 const CELL = 0.25;    // degrees, for finding the nearest centre quickly
 const BLOCK = 0.1;    // degrees, for counting what is around a spot
 const STEP = 6;       // pixels between columns
-const NEAR = ["#7df3e4", "#35c9c8", "#2b8893", "#a0815a", "#b8574b"];
-const COUNT = ["#223741", "#7a3c46", "#c04a55", "#ff7078"];
+const NEAR = ["#bdbab2", "#a7a39a", "#b5ab95", "#d2925a", "#c04b40"];
+const COUNT = ["#d5d1c6", "#e59b86", "#d4584a", "#9f241c"];
 
 class DotMap {
   constructor(root, onPick) {
@@ -159,8 +159,8 @@ class DotMap {
     const tall = Math.pow(Math.min(this._around(lat, lon) / this.full, 1), 0.6);
     if (this.mode !== "heat") return [colour, tall, 1];
     const d = this._distance(this.centres, lat, lon);
-    if (d < Math.max(0.6, 16 * pixel)) return ["#ef5a64", Math.max(tall, 0.75), 1];
-    if (d < Math.max(1.6, 36 * pixel)) return ["#f2a33c", Math.max(tall, 0.4), 0.95];
+    if (d < Math.max(0.6, 16 * pixel)) return ["#c42d26", Math.max(tall, 0.75), 1];
+    if (d < Math.max(1.6, 36 * pixel)) return ["#e8892b", Math.max(tall, 0.4), 0.95];
     return [colour, tall * 0.8, 0.55];
   }
 
@@ -169,20 +169,11 @@ class DotMap {
     this.pending = requestAnimationFrame(() => { this.pending = 0; this._paint(); });
   }
 
-  /* The curve of the earth behind the state, and lines of latitude and longitude. */
+  /* Faint lines of latitude and longitude behind the state. */
   _globe(ctx, w, h) {
-    const radius = Math.max(w, h) * 0.92, cx = w / 2, cy = h * 0.12 + radius;
-    const sphere = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius * 1.06);
-    sphere.addColorStop(0, "rgba(10,24,30,0.9)");
-    sphere.addColorStop(0.88, "rgba(15,44,52,0.85)");
-    sphere.addColorStop(0.94, "rgba(53,201,200,0.34)");
-    sphere.addColorStop(1, "rgba(53,201,200,0)");
-    ctx.fillStyle = sphere;
-    ctx.beginPath(); ctx.arc(cx, cy, radius * 1.06, 0, 7); ctx.fill();
-
     const top = this.latlon(0, 0), bottom = this.latlon(w, h);
     const gap = this.view.scale > 900 ? 0.1 : this.view.scale > 300 ? 0.5 : 1;
-    ctx.strokeStyle = "rgba(125,243,228,0.07)"; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.strokeStyle = "rgba(20,20,19,0.045)"; ctx.lineWidth = 1; ctx.beginPath();
     for (let lat = Math.ceil(bottom.lat / gap) * gap; lat <= top.lat; lat += gap) {
       const y = this.xy(lat, 0)[1]; ctx.moveTo(0, y); ctx.lineTo(w, y);
     }
@@ -208,18 +199,18 @@ class DotMap {
     ctx.lineJoin = "round";
     for (let drop = 12; drop > 0; drop -= 3) {
       this._trace(ctx, drop);
-      ctx.strokeStyle = "rgba(53,201,200," + (0.22 - drop * 0.014).toFixed(3) + ")";
+      ctx.strokeStyle = "rgba(20,20,19," + (0.1 - drop * 0.007).toFixed(3) + ")";
       ctx.lineWidth = 1.2; ctx.stroke();
     }
     this._trace(ctx, 0);
-    ctx.fillStyle = "rgba(9,26,32,0.88)"; ctx.fill("evenodd");
-    ctx.shadowColor = "rgba(53,201,200,0.95)"; ctx.shadowBlur = 14;
-    ctx.strokeStyle = "rgba(160,250,240,0.75)"; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.fill("evenodd");
+    ctx.shadowColor = "rgba(20,20,19,0.16)"; ctx.shadowBlur = 22;
+    ctx.strokeStyle = "rgba(20,20,19,0.34)"; ctx.lineWidth = 1; ctx.stroke();
     ctx.restore();
   }
 
   _roads(ctx, w, h, alpha) {
-    ctx.strokeStyle = "rgba(190,240,240," + alpha + ")";
+    ctx.strokeStyle = "rgba(20,20,19," + alpha + ")";
     ctx.lineWidth = this.view.scale > 600 ? 1.6 : 0.6;
     ctx.beginPath();
     for (const road of this.roads) {
@@ -279,7 +270,7 @@ class DotMap {
     if (zoomed >= 2.5) this._roads(ctx, w, h, 0.4);
 
     const taken = [];
-    ctx.font = "12px 'Segoe UI', sans-serif";
+    ctx.font = "500 12px 'Instrument Sans', 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     for (const town of this.towns) {
       if (zoomed < 3 && !CITIES.has(town.name)) continue;
@@ -288,9 +279,9 @@ class DotMap {
       const half = ctx.measureText(town.name).width / 2 + 6;
       if (taken.some(t => Math.abs(t.x - x) < t.half + half && Math.abs(t.y - y) < 17)) continue;
       taken.push({ x, y, half });
-      ctx.fillStyle = "rgba(6,12,16,0.74)";
-      ctx.fillRect(x - half, y - 9, half * 2, 16);
-      ctx.fillStyle = "#d5e8ea";
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.beginPath(); ctx.roundRect(x - half, y - 9, half * 2, 17, 8.5); ctx.fill();
+      ctx.fillStyle = "#141413";
       ctx.fillText(town.name, x, y + 3);
     }
     this._overlay();
@@ -306,7 +297,7 @@ class DotMap {
     ctx.clearRect(0, 0, this.width, this.height);
     for (const path of this.paths) {
       ctx.strokeStyle = path.colour; ctx.lineWidth = path.wide || 3;
-      ctx.shadowColor = path.colour; ctx.shadowBlur = 8;
+      ctx.shadowColor = "rgba(255,255,255,0.95)"; ctx.shadowBlur = 5;
       ctx.setLineDash(path.dash || []);
       ctx.beginPath();
       // A road route is a list of [lon, lat]; without one, a straight line.

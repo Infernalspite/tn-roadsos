@@ -16,9 +16,9 @@ One accident, one shared record. A bystander, a camera or a 112 caller reports i
 
 | Screen | Login | What it does |
 | --- | --- | --- |
-| Public screen `/` | **None** | Map of hospitals, police, fire stations, ambulance points, towing, puncture shops and showrooms. SOS. Type or say what happened in Tamil, English or both. Photo, video, voice. Track the report. English and Tamil |
+| Public screen `/` | **None** | Map of hospitals, police, fire stations, ambulance points, towing, puncture shops and showrooms. SOS. Type or say what happened in Tamil, English or both. Photo, video, voice. Track the report. English and Tamil. Three tabs: Report, Nearby help, Numbers & first aid |
 | Quiz `/drill` | None | "Where would you take them?", graded by the same rule |
-| Control room `/control` | Yes | **Dashboard:** alert list, live map, response timeline and the camera nearest the accident. Full record with ranked hospitals. Facilities and phone checks. Camera analysis. Analytics. Night coverage. Logins and audit |
+| Control room `/control` | Yes | **Dashboard:** alert list, live map, response timeline and the camera nearest the accident. Full record with ranked hospitals. Hospitals and phone checks. Camera analysis. Analytics. Night coverage. Logins and audit log, in the menu under your name |
 | Hospital desk `/hospital` | Yes | Pre-alert; accept or "cannot take" with a reason; shift check-in |
 
 What is added to the usual "find the nearest hospital":
@@ -89,7 +89,7 @@ python run.py live
 | <http://127.0.0.1:8000/control> | Control room |
 | <http://127.0.0.1:8000/hospital> | Hospital desk |
 
-**First login.** The first run makes a state-controller login and writes it to `out/live/first_login.txt` (never committed or zipped). Add more on the control room's **Logins** tab, or:
+**First login.** The first run makes a state-controller login and writes it to `out/live/first_login.txt` (never committed or zipped). Add more in the control room under your name, **Logins**, or:
 
 ```powershell
 python run.py user --name asha --role dispatcher

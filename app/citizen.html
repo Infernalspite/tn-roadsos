@@ -3,34 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#070b0e">
+<meta name="theme-color" content="#f7f6f2">
 <title>TN RoadSOS</title>
 <link rel="stylesheet" href="/app/common.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/app/icon.svg">
 </head>
-<body class="citizen">
+<body class="citizen" data-page="report">
 <header class="bar">
   <div class="brand"><img src="/app/icon.svg" alt="">TN RoadSOS <small id="stateName"></small></div>
-  <div class="search">
-    <input id="town" list="towns" autocomplete="off">
-    <datalist id="towns"></datalist>
-    <button id="locate" type="button"></button>
+  <nav class="tabs" id="pages" aria-label="TN RoadSOS"></nav>
+  <div class="ends">
+    <div class="row" id="languages"></div>
+    <a class="sos" href="tel:108">108</a>
+    <a class="sos alt" href="tel:112">112</a>
   </div>
-  <div class="row" id="languages"></div>
-  <a class="sos" href="tel:108">108</a>
-  <a class="sos alt" href="tel:112">112</a>
-  <a href="/drill" class="small" id="drillLink"></a>
-  <a href="/control" class="small" id="controlLink"></a>
 </header>
 <p class="problem" id="problem" role="alert" hidden></p>
 <div id="queued" class="problem" role="status" hidden></div>
 
 <main class="cols">
   <aside class="side">
-    <div>
-      <h1 id="heading"></h1>
+    <div class="hero">
+      <h1><span id="heading"></span> <em id="headingEm"></em></h1>
       <p class="soft" id="where"></p>
+    </div>
+    <div class="where" id="search">
+      <input id="town" list="towns" autocomplete="off">
+      <datalist id="towns"></datalist>
+      <button id="locate" type="button"></button>
     </div>
     <button class="sos-button" id="report" type="button">SOS<small id="sosSub"></small></button>
     <div id="mine"></div>
@@ -45,12 +46,6 @@
       <p class="small soft" id="micNote" hidden></p>
       <div id="heard" aria-live="polite"></div>
     </details>
-    <div class="gauges" id="gauges"></div>
-    <h2 id="numbersTitle"></h2>
-    <div class="numbers" id="numbers"></div>
-    <div id="aidHome"></div>
-    <p class="card small" id="nk48"></p>
-    <p class="small soft" id="rights"></p>
   </aside>
 
   <section class="stage">
@@ -76,13 +71,28 @@
       <p class="small soft" id="listed"></p>
       <div class="keys" id="keys"></div>
     </div>
+    <div class="gauges" id="gauges"></div>
     <ol class="results" id="results"></ol>
     <p class="small soft" id="unchecked"></p>
     <p class="small soft" id="distances"></p>
   </aside>
 </main>
+
+<main class="help">
+  <div class="in">
+    <h1 class="wide" id="numbersTitle"></h1>
+    <div class="numbers wide" id="numbers"></div>
+    <div id="aidHome"></div>
+    <div class="card">
+      <p id="nk48"></p>
+      <p class="small soft" id="rights"></p>
+      <p><a href="/drill" class="button" id="drillLink"></a></p>
+    </div>
+  </div>
+</main>
+
 <footer class="foot">
-  <b id="prototype"></b><span id="simulated"></span><span id="unreviewed"></span>
+  <b id="prototype"></b><span id="simulated"></span><span id="unreviewed"></span><a href="/control" id="controlLink"></a>
 </footer>
 
 <section class="drawer" id="drawer" aria-live="polite" hidden>
@@ -162,7 +172,7 @@ function marks() {
     list.push({ lat: view.lat, lon: view.lon, kind: "accident", drop: "red", label: view.place, cls: "pulse" });
     if (door && OPEN.includes(view.status)) {
       list.push({ lat: door.lat, lon: door.lon, kind: doorIcon(door), drop: "amber", label: door.name });
-      paths.push({ from: view, to: door, colour: "#35c9c8", wide: 4 });
+      paths.push({ from: view, to: door, colour: "#141413", wide: 4 });
     }
     const unit = view.ambulance;
     if (unit && !["at_hospital", "stood_down"].includes(unit.stage))
@@ -214,7 +224,7 @@ function drawList() {
 function gauge(label, place) {
   const meter = el("i", {});
   meter.style.width = place ? Math.max(6, (1 - Math.min(place.km / 40, 1)) * 100) + "%" : "0";
-  meter.style.background = place && place.km >= 25 ? "#ef5a64" : place && place.km >= 10 ? "#f2a33c" : "#35c9c8";
+  meter.style.background = place && place.km >= 25 ? "var(--red)" : place && place.km >= 10 ? "#d9730d" : "var(--ink)";
   return el("div", { className: "card gauge" }, el("span", { className: "small soft", textContent: label }),
     el("b", { textContent: place ? t("km", { n: place.km.toFixed(1) }) : "–" }), el("div", { className: "meter" }, meter));
 }
@@ -250,8 +260,25 @@ function locate(failed) {
     failed, { enableHighAccuracy: true, timeout: 12000 });
 }
 
+/* -- the three tabs ------------------------------------------------------ */
+const PAGE_NAMES = ["report", "nearby", "help"];
+
+function setPage(name) {
+  if (document.body.dataset.page === name) return;
+  document.body.dataset.page = name;
+  for (const b of $("pages").children) b.setAttribute("aria-pressed", b.value === name);
+  // One town box, carried to whichever tab is showing.
+  if (name === "nearby") document.querySelector(".list").prepend($("search"));
+  else document.querySelector(".hero").after($("search"));
+  if (name === "report" && kind !== "hospital") { kind = "hospital"; picked = null; words(); }
+  if (!map || name === "help") return;
+  if (at) map.fit([at, ...found().slice(0, 4)], 90); else map.whole();
+  marks();
+}
+
 /* -- SOS ------------------------------------------------------------------ */
 function sos() {
+  setPage("report");
   if (atGps) return countDown();
   const marked = at;  // a spot tapped on the map beats no location at all
   wantsSos = true;
@@ -296,6 +323,7 @@ async function send(payload, known) {
 }
 
 function adopt(made) {
+  setPage("report");
   open = { id: made.incident.id, token: made.token };
   view = made.incident; merged = !!made.incident.merged; sendState = ""; unsent = null; answers = {};
   remember("reports", [open, ...recall("reports", [])].slice(0, 5));
@@ -342,6 +370,7 @@ function drawMine() {
 }
 
 function show(report) {
+  setPage("report");
   const last = recall("last", null);
   open = report; view = last && last.id === report.id ? last : null;
   asking = false; merged = false; answers = {}; sendState = ""; unsent = null;
@@ -669,6 +698,12 @@ function words() {
   offlineText = t("offline");
   $("stateName").textContent = t("state_name");
   $("heading").textContent = t("heading");
+  $("headingEm").textContent = t("heading_em");
+  $("pages").replaceChildren(...PAGE_NAMES.map(name => {
+    const tab = Object.assign(BUTTON(t("nav_" + name), "", () => setPage(name)), { value: name });
+    tab.setAttribute("aria-pressed", name === document.body.dataset.page);
+    return tab;
+  }));
   $("town").placeholder = t("town");
   $("locate").textContent = t("use_location");
   $("sosSub").textContent = t("sos_sub");
@@ -679,7 +714,9 @@ function words() {
   $("mic").textContent = t(listening ? "mic_stop" : "mic");
   $("micNote").textContent = t("mic_note");
   $("readIt").textContent = t("read_it");
-  $("aidHome").replaceChildren(aid());
+  const firstAid = aid();
+  firstAid.open = true;
+  $("aidHome").replaceChildren(firstAid);
   $("numbersTitle").textContent = t("numbers");
   $("numbers").replaceChildren(...["108", "112", "100", "101", "1033"].map(n =>
     el("a", { href: "tel:" + n }, el("b", { textContent: n }), el("span", { textContent: t("n" + n) }))));

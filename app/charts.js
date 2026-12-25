@@ -112,7 +112,7 @@ function barChart(node, { bars, legend, height = 130, empty = "Nothing recorded 
 function donut(node, parts) {
   const total = parts.reduce((sum, p) => sum + p.value, 0), size = 108, r = 42, round = 2 * Math.PI * r;
   const box = svg("svg", { viewBox: `0 0 ${size} ${size}`, role: "img" },
-    svg("circle", { cx: 54, cy: 54, r, fill: "none", stroke: "#1c2c33", "stroke-width": 15 }));
+    svg("circle", { cx: 54, cy: 54, r, fill: "none", stroke: "#efede7", "stroke-width": 15 }));
   let done = 0;
   for (const part of parts.filter(p => p.value)) {
     const length = part.value / total * round;
@@ -122,7 +122,6 @@ function donut(node, parts) {
     done += length;
   }
   const centre = svg("text", { x: 54, y: 59, "text-anchor": "middle" }, String(total));
-  centre.setAttribute("style", "font-size:19px;fill:#e7f0f2");
   box.append(centre);
   node.replaceChildren(el("div", { className: "chart" }, box), el("table", {}, el("tbody", {}, parts.map(part => {
     const swatch = el("i", {});
@@ -167,7 +166,7 @@ function zoneMap(canvas, picture, counts, across = 4) {
   const ctx = ground(canvas, picture);
   const down = counts.length / across, wide = canvas.width / across, high = canvas.height / down;
   const busiest = counts.map((n, i) => [n, i]).filter(z => z[0]).sort((a, b) => b[0] - a[0]).slice(0, 2);
-  ctx.strokeStyle = "rgba(125,243,228,0.22)";
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
   for (let i = 0; i < counts.length; i++) ctx.strokeRect(i % across * wide, Math.floor(i / across) * high, wide, high);
   ctx.font = "600 12px 'Segoe UI', sans-serif"; ctx.textAlign = "center";
   busiest.forEach(([n, i], rank) => {

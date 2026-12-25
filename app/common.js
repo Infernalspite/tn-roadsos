@@ -2,6 +2,11 @@
 
 const $ = id => document.getElementById(id);
 
+/* Instrument Serif and Instrument Sans (SIL Open Font Licence). Added from here so a page with no
+   internet still draws at once, in the system fonts named in common.css. */
+document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet",
+  href: "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" }));
+
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
   Object.assign(node, props || {});

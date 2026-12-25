@@ -1,5 +1,5 @@
 /* Keeps the public report screen usable with no network. Secure pages only (https or localhost). */
-const CACHE = "roadsos-v2";
+const CACHE = "roadsos-v3";
 const SHELL = ["/", "/app/common.js", "/app/common.css", "/app/map.js", "/app/icon.svg",
   "/manifest.webmanifest", "/api/strings", "/api/places", "/api/map", "/api/checked"];
 

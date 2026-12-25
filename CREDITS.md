@@ -23,10 +23,11 @@
 | [ByteTrack](https://arxiv.org/abs/2110.06864), Zhang et al. 2022 | The two-stage matching idea; our own code, no ByteTrack code copied |
 | [Leaflet 1.9.4](https://leafletjs.com/) (BSD 2-Clause), loaded from unpkg | `out/map.html` only |
 | Microsoft Edge (headless) | Printing cards to PDF |
-| Nirmala UI and Segoe UI (Windows system fonts) | Text; not redistributed |
+| [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL Open Font Licence 1.1), loaded from Google Fonts | Headings and text; not redistributed |
+| Nirmala UI and Segoe UI (Windows system fonts) | Tamil text, and everything when there is no internet; not redistributed |
 | Okabe–Ito colour-blind-safe colours | Map |
 
-Card pictures, the dot map, the app icon and its symbols were drawn for this project. The screen layouts and the dark raised-dot map follow design references the team chose (a dispatch dashboard, a video-analytics screen and a map dashboard); no code, artwork or data from them is used. The charts are our own SVG and canvas code.
+Card pictures, the dot map, the app icon and its symbols were drawn for this project. The screen layouts, the raised-dot map and the light editorial look follow design references the team chose (a dispatch dashboard, a video-analytics screen, a map dashboard and a landing page); no code, artwork or data from them is used. The charts are our own SVG and canvas code.
 
 ## Sources
 

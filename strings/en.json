@@ -33,7 +33,11 @@
   "app": {
     "title": "TN RoadSOS: road accident help",
     "state_name": "Tamil Nadu",
-    "heading": "Help near you",
+    "heading": "Help on the road,",
+    "heading_em": "close to you.",
+    "nav_report": "Report",
+    "nav_nearby": "Nearby help",
+    "nav_help": "Numbers & first aid",
     "pick_hint": "Tap the map, choose a town, or use your location.",
     "use_location": "Use my location",
     "locating": "Finding you…",

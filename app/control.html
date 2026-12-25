@@ -3,47 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f6f2">
 <title>Control room: TN RoadSOS</title>
 <link rel="stylesheet" href="/app/common.css">
 <link rel="icon" href="/app/icon.svg">
 </head>
 <body class="room">
-<nav class="rail" aria-label="Main">
-  <img src="/app/icon.svg" alt="TN RoadSOS">
-  <button type="button" data-tab="live" title="Dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg></button>
-  <button type="button" data-tab="people" title="Logins" aria-label="Logins"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6.500 8-6.500s7 2 8 6.500"/></svg></button>
-  <button type="button" data-tab="audit" title="Audit log" aria-label="Audit log"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010"/></svg></button>
-  <button type="button" class="push" id="help" title="Help" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 113.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01"/></svg></button>
-  <button type="button" id="signOut" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg></button>
-</nav>
-
-<div class="app">
 <header class="top">
-  <h1>TN RoadSOS Dispatch</h1>
-  <button type="button" class="icon-button" id="help2" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 113.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01"/></svg></button>
-  <button type="button" class="icon-button" id="bell" aria-label="Accidents that need a person"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 1H4zM10 21h4"/></svg><span class="badge" id="bellCount">0</span></button>
-  <details class="usermenu">
-    <summary><span class="avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6.500 8-6.500s7 2 8 6.500"/></svg></span><span class="name" id="who"></span> ▾</summary>
-    <div class="menu">
-      <span class="small soft" id="role"></span>
-      <a href="/hospital">Hospital desk</a>
-      <a href="/">Public screen</a>
-      <a href="/timeline.csv">Timeline file</a>
-      <button type="button" data-tab="people">Logins</button>
-      <button type="button" data-tab="audit">Audit log</button>
-      <button type="button" id="signOut2">Sign out</button>
-    </div>
-  </details>
-</header>
-<div class="tabrow">
+  <h1 class="brand"><img src="/app/icon.svg" alt="">TN RoadSOS <small>Dispatch</small></h1>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
-  <span class="system" id="system"><i class="dot"></i><span id="systemText">Connecting</span></span>
-</div>
+  <div class="ends">
+    <span class="system" id="system"><i class="dot"></i><span id="systemText">Connecting</span></span>
+    <button type="button" class="icon-button" id="bell" aria-label="Accidents that need a person"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 1H4zM10 21h4"/></svg><span class="badge" id="bellCount">0</span></button>
+    <details class="usermenu">
+      <summary><span class="name" id="who"></span> <span aria-hidden="true">▾</span></summary>
+      <div class="menu">
+        <span class="small soft" id="role"></span>
+        <a href="/hospital">Hospital desk</a>
+        <a href="/">Public screen</a>
+        <a href="/timeline.csv">Timeline file</a>
+        <button type="button" data-tab="people">Logins</button>
+        <button type="button" data-tab="audit">Audit log</button>
+        <button type="button" id="help">Help</button>
+        <button type="button" id="signOut">Sign out</button>
+      </div>
+    </details>
+  </div>
+</header>
 <p class="problem" id="problem" role="alert" hidden></p>
 
 <main class="view dash" id="live">
   <aside class="alerts" id="side">
-    <div class="head">Accident alert list <button type="button" id="filterToggle" aria-label="Filters" aria-expanded="false">⋮</button></div>
+    <h2 class="head">Accidents <button type="button" id="filterToggle" aria-expanded="false">Filters</button></h2>
     <div class="counters" id="counters"></div>
     <div class="filters" id="filters" hidden>
       <select id="fDistrict" aria-label="District"></select>
@@ -72,7 +63,7 @@
   </section>
   <aside class="rightcol">
     <section class="box"><h2>Response timeline</h2><ol class="timeline" id="steps"></ol></section>
-    <section class="box">
+    <section class="box" id="nearBox" hidden>
       <h2>Camera near this spot</h2>
       <div id="near"></div>
       <label class="switch">Start a nearby camera automatically <input type="checkbox" id="autocam"></label>
@@ -96,32 +87,32 @@
 </main>
 
 <main class="view panel" id="hospitals" hidden>
-  <div class="split">
-    <section class="box">
-      <h2>Facilities on the map</h2>
-      <div class="bignums" id="facilities"></div>
-      <table class="rank"><thead><tr><th>Rank</th><th>District</th><th class="num">Hospitals</th><th class="num">Medical college or district</th></tr></thead><tbody id="districtRank"></tbody></table>
-    </section>
-    <div class="box"><h2>Phone these next</h2>
+  <div class="subrow"><nav class="subtabs" aria-label="Hospital views"></nav></div>
+  <div class="split" data-part="checks">
+    <section class="box"><h2>Phone these next</h2>
       <p class="small soft">Ranked by how many towns rely on each one, recent accidents nearby and how old its last check is.</p>
-      <ol class="results" id="callNext"></ol>
-    </div>
+      <div class="scroll"><ol class="results" id="callNext"></ol></div>
+    </section>
+    <section class="box" id="checkCard"><h2>Record a phone check</h2><p class="soft">Choose a hospital from the list, or from All hospitals.</p></section>
   </div>
-  <div class="split">
-    <section class="box" id="checkCard"><h2>Record a phone check</h2><p class="soft">Choose a hospital from either list.</p></section>
-    <section class="box">
-      <h2>Hospitals on the map</h2>
-      <p class="row"><input id="hSearch" type="search" placeholder="Name of hospital" aria-label="Name of hospital">
-        <select id="hDistrict" aria-label="District"></select></p>
-      <p class="small soft" id="hCount"></p>
-      <div class="scroll"><table><thead><tr><th>Name</th><th>District</th><th>Type</th><th>Last checked</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+  <section class="box" data-part="all">
+    <h2>Hospitals on the map</h2>
+    <p class="row"><input id="hSearch" type="search" placeholder="Name of hospital" aria-label="Name of hospital">
+      <select id="hDistrict" aria-label="District"></select> <span class="small soft" id="hCount"></span></p>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>District</th><th>Type</th><th>Last checked</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+  </section>
+  <div class="split" data-part="districts">
+    <section class="box"><h2>Facilities on the map</h2><div class="bignums" id="facilities"></div></section>
+    <section class="box"><h2>Districts with the most hospitals</h2>
+      <table class="rank"><thead><tr><th>Rank</th><th>District</th><th class="num">Hospitals</th><th class="num">Medical college or district</th></tr></thead><tbody id="districtRank"></tbody></table>
     </section>
   </div>
 </main>
 
 <main class="view cctv" id="cameras" hidden>
-  <section class="video box">
-    <div class="head"><span>Camera analysis</span><select id="camPick" aria-label="Camera"></select></div>
+  <div class="subrow"><nav class="subtabs" aria-label="Camera views"></nav></div>
+  <section class="video box" data-part="watch">
+    <h2 class="head"><span>Camera</span><select id="camPick" aria-label="Camera"></select></h2>
     <div class="screen">
       <img id="camImg" alt="Latest analysed frame, heads and number plates blurred" hidden>
       <p class="idle" id="camIdle"></p>
@@ -129,51 +120,56 @@
       <div class="hud" id="hud" hidden></div>
     </div>
     <div class="controls">
-      <button type="button" id="camStart">▶ Start</button>
-      <button type="button" id="camFreeze" aria-pressed="false">⏸ Freeze view</button>
-      <button type="button" id="camStop">■ Stop</button>
+      <button type="button" id="camStart" class="go">Start</button>
+      <button type="button" id="camFreeze" aria-pressed="false">Freeze view</button>
+      <button type="button" id="camStop">Stop</button>
       <div class="progress"><i id="camBar"></i></div>
       <time id="camTime">00:00 / 00:00</time>
       <button type="button" id="camPractice" class="quiet">Practice alert</button>
     </div>
     <p class="small soft">A camera alert waits for a person to confirm it. Speeds are in body-lengths per second: one camera view cannot give km/h.</p>
   </section>
-  <aside class="sidecol">
-    <section class="box"><h2>Object tracking, in view now</h2><ul class="tracking" id="tracking"></ul></section>
-    <section class="box"><h2>Trajectory heatmap</h2><canvas class="pictured" id="heat" role="img" aria-label="Where things have been in the picture"></canvas></section>
-    <section class="box"><h2>Speed analysis</h2><div id="speed"></div></section>
-    <section class="box"><h2>Zone activity</h2><canvas class="pictured" id="zones" role="img" aria-label="The two busiest parts of the picture"></canvas></section>
-    <section class="box"><h2>Object types</h2><div class="donut" id="types"></div></section>
+  <aside class="sidecol" data-part="watch">
+    <section class="box"><h2>In view now</h2><ul class="tracking" id="tracking"></ul></section>
+    <section class="box"><h2>So far</h2><div class="tiles" id="detstats"></div></section>
   </aside>
-  <section class="below">
-    <div class="box"><h2>Detection statistics</h2><div class="tiles" id="detstats"></div></div>
-    <div class="box"><h2>Behaviour: longest stops, in seconds</h2><div id="stops"></div></div>
+  <section class="cards three" data-part="patterns">
+    <div class="box"><h2>Where things have been</h2><canvas class="pictured" id="heat" role="img" aria-label="Where things have been in the picture"></canvas></div>
+    <div class="box"><h2>Busiest parts</h2><canvas class="pictured" id="zones" role="img" aria-label="The two busiest parts of the picture"></canvas></div>
+    <div class="box"><h2>Object types</h2><div class="donut" id="types"></div></div>
+    <div class="box"><h2>Speed</h2><div id="speed"></div></div>
+    <div class="box"><h2>Longest stops, in seconds</h2><div id="stops"></div></div>
   </section>
 </main>
 
 <main class="view trends" id="analytics" hidden>
-  <div class="col">
-    <div class="box"><h2>Accidents recorded</h2><div class="bignum"><span id="windowName"></span><b id="bigTotal"></b></div><div class="bignums" id="bigs"></div><p class="small soft">+ marks what was added in the last hour.</p></div>
-    <div class="box"><h2>District ranking</h2><table class="rank"><thead><tr><th>Rank</th><th>District</th><th class="num">Count</th></tr></thead><tbody id="rankRows"></tbody></table></div>
-    <div class="box"><h2>Response times, median</h2><div class="bignums" id="timings"></div></div>
-  </div>
-  <section class="centrecol">
-    <p class="banner bad" id="synthetic" hidden>SYNTHETIC practice history. The ringed hotspots are invented to show the feature and are not findings.</p>
-    <div class="stage">
-      <div id="spotMap" class="map"></div>
-      <div class="over legend">Height and colour: recorded accidents around each spot<div class="ramp counts"></div><div class="ramp-ends"><span>none</span><span>4 or more</span></div></div>
-    </div>
+  <div class="subrow">
+    <nav class="subtabs" aria-label="Analytics views"></nav>
     <div class="slider">
       <input type="range" id="window" min="0" max="3" value="3" aria-label="How far back to look">
       <div><span>Last hour</span><span>6 hours</span><span>24 hours</span><span>All</span></div>
     </div>
+    <p class="banner bad" id="synthetic" hidden>SYNTHETIC practice history. The ringed hotspots are invented to show the feature and are not findings.</p>
+  </div>
+  <div class="col" data-part="map">
+    <div class="box"><h2>Accidents recorded</h2><div class="bignum"><span id="windowName"></span><b id="bigTotal"></b></div><div class="bignums" id="bigs"></div><p class="small soft">+ marks what was added in the last hour.</p></div>
+  </div>
+  <section class="centrecol" data-part="map">
+    <div class="stage">
+      <div id="spotMap" class="map"></div>
+      <div class="over legend">Height and colour: recorded accidents around each spot<div class="ramp counts"></div><div class="ramp-ends"><span>none</span><span>4 or more</span></div></div>
+    </div>
   </section>
-  <div class="col">
+  <section class="cards" data-part="trends">
     <div class="box"><h2>Reports and acceptances</h2><div id="chartFlow"></div></div>
     <div class="box"><h2>Camera alerts</h2><div id="chartCam"></div></div>
-    <div class="box"><h2>Hotspots</h2><ol class="results" id="spots"></ol><p><button id="practice" type="button"></button></p></div>
+    <div class="box"><h2>Response times, median</h2><div class="bignums" id="timings"></div></div>
     <div class="box"><h2>Sources and checks</h2><table><tbody id="bySource"></tbody></table></div>
-  </div>
+  </section>
+  <section class="cards" data-part="places">
+    <div class="box"><h2>District ranking</h2><table class="rank"><thead><tr><th>Rank</th><th>District</th><th class="num">Count</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+    <div class="box"><h2>Hotspots</h2><ol class="results" id="spots"></ol><p><button id="practice" type="button"></button></p></div>
+  </section>
 </main>
 
 <main class="view dash" id="coverage" hidden>
@@ -221,7 +217,6 @@
   <span id="phoneState"></span>
   <span class="end" id="detectorState"></span>
 </footer>
-</div>
 
 <dialog id="helpBox">
   <div class="in">
@@ -241,11 +236,14 @@
 "use strict";
 window.onSignedOut = () => location.replace("/login?next=/control");
 
-// The first six sit in the row under the header; logins and the audit log sit on the left rail.
-const TABS = { live: "Dashboard", alerts: "Accident alerts", hospitals: "Facilities", cameras: "Cameras",
+// The first six sit in the header; logins and the audit log are in the menu under your name.
+const TABS = { live: "Dashboard", alerts: "Accidents", hospitals: "Hospitals", cameras: "Cameras",
   analytics: "Analytics", coverage: "Night coverage", people: "Logins", audit: "Audit log" };
 const IN_ROW = ["live", "alerts", "hospitals", "cameras", "analytics", "coverage"];
 const STATE_ONLY = ["people", "audit"];
+// The busy sections are split into views, one shown at a time.
+const PARTS = { hospitals: { checks: "Phone checks", all: "All hospitals", districts: "By district" },
+  cameras: { watch: "Watch", patterns: "Patterns" }, analytics: { map: "Map", trends: "Trends", places: "Districts and hotspots" } };
 const LEVEL = { checked_yes: "Phone checked: can", checked_no: "Phone checked: cannot",
   likely: "Large hospital, not checked", unknown: "Not checked" };
 const STAGE = { on_way: "on the way to the spot", at_scene: "at the spot", to_hospital: "taking them to hospital",
@@ -282,6 +280,14 @@ const pair = (a, b) => el("tr", {}, el("td", { textContent: a }), el("td", { cla
 const mmss = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
 /* -- sections ------------------------------------------------------------- */
+function showPart(view, name) {
+  for (const b of document.querySelectorAll("#" + view + " .subtabs button")) b.setAttribute("aria-pressed", b.value === name);
+  for (const node of document.querySelectorAll("#" + view + " [data-part]")) node.hidden = node.dataset.part !== name;
+  // A chart measures its box when it is drawn, so it is drawn again once the box can be seen.
+  if (view === "cameras") { delete seen.camStats; if (followed) drawCounts(followed); }
+  if (view === "analytics" && tab === "analytics") { delete seen.analytics; delete seen.trends; loadAnalytics(); }
+}
+
 function show(name) {
   tab = name;
   for (const key of Object.keys(TABS)) $(key).hidden = key !== name;
@@ -338,7 +344,7 @@ function drawQueue() {
       i.progress && OPEN.includes(i.status) ? "ambulance " + STAGE[i.progress.stage] : ""].filter(Boolean).join(", ");
     const b = BUTTON("", tone(i), () => { picked = i.id; drawAll(state); centre(); });
     b.setAttribute("aria-current", i.id === picked);
-    b.append(el("b", {}, el("span", { textContent: "ALERT " + i.id }), "  " + i.place),
+    b.append(el("b", {}, el("span", { textContent: "Alert " + i.id }), i.place),
       el("small", { textContent: [i.district, clock(i.events[0].t), PRIORITY[i.priority] + " priority"].filter(Boolean).join(", ") }),
       el("em", { textContent: what }));
     return b;
@@ -373,7 +379,7 @@ function drawMap() {
     if (post && post[0] <= 6) marks.push({ lat: post[1].lat, lon: post[1].lon, kind: "police", drop: "blue", label: "Police, " + short(post[1].name || "station", 24) });
     if (i.asking) {
       marks.push({ lat: i.asking.lat, lon: i.asking.lon, kind: "hospital", drop: "amber", label: "Hospital, " + short(i.asking.name, 28) });
-      paths.push({ line: i.route, from: i, to: i.asking, colour: "#35c9c8", wide: 4 });
+      paths.push({ line: i.route, from: i, to: i.asking, colour: "#141413", wide: 4 });
     }
   }
   if (changed("heat", list.map(x => [x.id, x.lat, x.lon])))
@@ -439,6 +445,7 @@ const nearCamera = i => i && state.cameras.map(c => ({ c, d: km(i, c) })).filter
 
 function drawNear(i) {
   const near = nearCamera(i), feed = near && near.c.feed;
+  $("nearBox").hidden = !near;
   if (near && $("autocam").checked && state.detector && near.c.video && OPEN.includes(i.status) &&
       !feed.running && !feed.finished && !feed.error && !autoStarted.has(i.id)) {
     autoStarted.add(i.id);
@@ -568,7 +575,7 @@ function drawAlternatives(i) {
   const rows = (i && OPEN.includes(i.status) && i.ranking) || [];
   if (!changed("alternatives", [i && i.id, rows.map(r => [r.id, r.score]), i && i.asking && i.asking.id])) return;
   if (!rows.length) return $("alternatives").replaceChildren();
-  $("alternatives").replaceChildren(el("h3", { textContent: "Alternatives" }),
+  $("alternatives").replaceChildren(el("details", {}, el("summary", { textContent: "Other hospitals that could take them" }),
     el("p", { className: "small soft", textContent: "Score: travel 50, capability 30, confirmed receiving 10, recent check 10. It only orders this list." }),
     el("table", { className: "rank" }, el("thead", {}, el("tr", {}, el("th", { textContent: "Hospital" }), el("th", { className: "num", textContent: "Min" }),
       el("th", { className: "num", textContent: "Score" }), el("th", {}))),
@@ -576,7 +583,7 @@ function drawAlternatives(i) {
       el("td", {}, r.name, el("div", { className: "small soft", textContent: LEVEL[r.level] })),
       el("td", { className: "num", textContent: whole(r.minutes) }),
       el("td", { className: "num", textContent: r.score, title: "travel " + r.parts.time + ", capability " + r.parts.capability + ", receiving " + r.parts.receiving + ", check " + r.parts.fresh }),
-      el("td", {}, i.asking && i.asking.id === r.id ? "Asked" : BUTTON("Ask", "", () => post("/api/redirect", { id: i.id, hospital_id: r.id }))))))));
+      el("td", {}, i.asking && i.asking.id === r.id ? "Asked" : BUTTON("Ask", "", () => post("/api/redirect", { id: i.id, hospital_id: r.id })))))))));
 }
 
 function drawEvidence(i) {
@@ -659,6 +666,7 @@ function drawTable() {
 }
 
 function choose(id) {
+  showPart("hospitals", "checks");
   const h = hospitals.find(x => x.id === id), last = checked[id];
   const selects = {};
   const grid = el("div", { className: "form-grid" }, el("span", {}), el("b", { textContent: "Day" }), el("b", { textContent: "Night" }));
@@ -937,8 +945,14 @@ function setSystem(ok) {
   $("systemText").textContent = ok ? "System connected" : "No answer from the server";
 }
 
-for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => { document.querySelector(".usermenu").open = false; show(b.dataset.tab); };
-$("help").onclick = $("help2").onclick = () => $("helpBox").showModal();
+const closeMenu = () => { document.querySelector(".usermenu").open = false; };
+for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => { closeMenu(); show(b.dataset.tab); };
+for (const [view, names] of Object.entries(PARTS)) {
+  document.querySelector("#" + view + " .subtabs").replaceChildren(...Object.entries(names).map(([key, label]) =>
+    Object.assign(BUTTON(label, "", () => showPart(view, key)), { value: key })));
+  showPart(view, Object.keys(names)[0]);
+}
+$("help").onclick = () => { closeMenu(); $("helpBox").showModal(); };
 $("helpClose").onclick = () => $("helpBox").close();
 $("bell").onclick = () => {
   const first = state && state.incidents.find(needsPerson);
@@ -946,7 +960,7 @@ $("bell").onclick = () => {
   show("live");
   centre();
 };
-$("signOut").onclick = $("signOut2").onclick = async () => { await api("/api/logout", {}); location.replace("/login"); };
+$("signOut").onclick = async () => { await api("/api/logout", {}); location.replace("/login"); };
 $("filterToggle").onclick = () => {
   $("filters").hidden = !$("filters").hidden;
   $("filterToggle").setAttribute("aria-expanded", !$("filters").hidden);

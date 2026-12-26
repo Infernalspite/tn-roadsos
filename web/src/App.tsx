@@ -57,6 +57,11 @@ function Globals() {
   return <><SosFlow /><PlacePicker /><SearchDialog /><Toaster /></>;
 }
 
+/* The front page carries the same warning beside its SOS button, not across the top. */
+function TopNotice() {
+  return useLocation().pathname === "/" ? null : <DemoNotice />;
+}
+
 const NotFound = () => (
   <div className="grid min-h-dvh place-items-center p-6 text-center">
     <div>
@@ -74,7 +79,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
-        <DemoNotice />
+        <TopNotice />
         <Suspense fallback={<div className="space-y-4 p-6"><Skeleton className="h-16" /><Skeleton className="h-80" /></div>}>
           <Routes>
             <Route path="/" element={<Landing />} />

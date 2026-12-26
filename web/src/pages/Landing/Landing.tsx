@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Bot, Building2, ClipboardPlus, Cross, Flame, LocateFixed, Phone, Radio, Shield, Siren, Truck, UserRound } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { DemoNotice } from "../../components/common/DemoNotice";
 import { NetworkBackground } from "../../components/common/NetworkBackground";
 import { Button, buttonClass, Card, cx, DemoTag, Item, Stagger } from "../../components/common/ui";
 import { CallButtons, SosButton } from "../../components/emergency/parts";
@@ -40,7 +41,7 @@ function Sticker({ kind }: { kind: PlaceKind | "call" }) {
   if (kind === "call") return (
     <a href="tel:108" draggable={false} className={shell}>
       <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-danger text-white"><Phone size={18} /></span>
-      <span className="min-w-0"><b className="block text-sm">{t("call_108")}</b><span className="block text-[11px] text-muted">{t("find_ambulance")}</span></span>
+      <span className="min-w-0"><b className="block text-sm">{t("call_108")}</b><span className="block text-[11px] text-muted">{t("one_ambulance")}</span></span>
     </a>
   );
 
@@ -133,7 +134,7 @@ export default function Landing() {
             <div ref={hero} className="panel relative flex flex-col overflow-hidden rounded-[28px]">
               <NetworkBackground className="absolute right-[-8%] top-0 h-[70%] opacity-50 max-sm:opacity-25" />
               <div className="relative p-6 sm:p-8">
-                <h1 className="hero-title max-w-xl font-display text-[clamp(1.6rem,3.6vw,2.9rem)] font-extrabold leading-[1.1] tracking-tight [text-wrap:balance]">
+                <h1 className="hero-title max-w-md font-display text-[clamp(1.6rem,4vw,3rem)] font-extrabold leading-[1.1] tracking-tight [text-wrap:balance]">
                   <span className="block">{t("hero_1")}</span><span className="block">{t("hero_2")}</span>
                 </h1>
                 <p className="mt-4 max-w-md text-muted">{t("hero_sub")}</p>
@@ -153,10 +154,11 @@ export default function Landing() {
               </div>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-[28px] bg-surface px-4 py-6 shadow-soft max-lg:order-first dark:bg-bg">
+            <div className="relative flex flex-col items-center justify-center rounded-[28px] bg-surface px-4 py-6 shadow-soft max-lg:order-first dark:bg-bg">
               <p className="text-center font-display text-lg font-extrabold">{t("sos_open")}</p>
               <SosButton onPress={openSos} size={204} />
               <CallButtons className="w-full max-w-xs" />
+              <DemoNotice quiet className="mt-3 lg:absolute lg:inset-x-4 lg:bottom-3" />
             </div>
           </div>
 

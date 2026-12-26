@@ -85,7 +85,7 @@ A crash has to be noticed, reported and taken to the right place. Cameras and he
 
 ## 9. Technology
 
-Python standard library with **SQLite**, plain HTML and JavaScript, an offline dot map drawn on canvas, OpenStreetMap data, OSRM for road times, YOLOX (Apache-2.0) for the detector. The original concept proposed React, FastAPI and PostgreSQL with PostGIS; we keep one command and no installs so a reviewer can run it, and do the distance queries in Python.
+Python standard library with **SQLite** for the server; **React** screens with a map drawn from offline OpenStreetMap data (the earlier plain HTML screens remain); OSRM for road times; YOLOX (Apache-2.0) for the detector. The original concept also proposed FastAPI and PostgreSQL with PostGIS; we keep the server free of installs so a reviewer can run it, and do the distance queries in Python.
 
 Tables: `users`, `hospitals`, `police_stations`, `fire_stations`, `ambulances`, `cctv_cameras`, `capability_checks`, `accidents`, `incident_reports`, `hospital_responses`, `dispatch_records`, `drill_answers`, `audit`. Emergency contacts are deliberately not on the server: they stay on the person's phone.
 

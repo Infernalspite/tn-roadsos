@@ -1,6 +1,6 @@
 # TN RoadSOS: from a roadside report to a hospital that can treat the injury
 
-Idea submission (Card 01). Team: [team name]. Members: [names].
+Idea submission (Card 01). Team: AXORA. Members: Adithyan J (team leader), Taarunya Giriraj, S J Karneeshwar, Pradnya Sundar.
 
 ## 1. Theme
 

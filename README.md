@@ -54,7 +54,7 @@ camera alert ──┼─► one incident ─► hospital rule ──┼─► h
         phone checks and confirmed "turned away" reports change what a hospital is offered for
 ```
 
-**The map** is drawn from the offline data as raised dots. Colour is the distance to a medical college or district hospital and height is the number of hospitals nearby; on the Analytics screen both show recorded accidents. Every chart is counted from this system's own records.
+**The map** draws Tamil Nadu from the offline data, so it works with no network; OpenStreetMap street tiles are added when zoomed close in. The earlier screens (`--classic`) show it as raised dots. Every chart is counted from this system's own records.
 
 **Which hospital** (`firstdoor/engine.py`, when one within 30 km has been checked by phone):
 
@@ -107,7 +107,7 @@ Roles are `state`, `district` (add `--district Chennai`), `dispatcher` and `hosp
 
 **A two-minute walk through:** open the citizen app, set your location, press **SOS**, then **Send now**; in another tab sign in to the control room and watch it arrive; open `/hospital` (the control login can use it too) and press **Cannot take**; back on the tracker the destination has changed.
 
-**What leaves the computer.** Road times ask the public OSRM server, sending the crash spot and hospital coordinates; `--offline` uses straight-line estimates and sends nothing. The **Speak** button uses the browser's speech service, which may send audio to its maker. **Directions** opens Google Maps when pressed.
+**What leaves the computer.** Road times ask the public OSRM server, sending the crash spot and hospital coordinates; `--offline` uses straight-line estimates and sends nothing. The **Speak** button uses the browser's speech service, which may send audio to its maker. **Directions** opens Google Maps when pressed. The screens also load fonts from Google Fonts and, when a map is zoomed in, street tiles from OpenStreetMap; both services see the device's internet address, and the tile requests show which area is being viewed. `--offline` does not stop these two.
 
 **Phones.** Put the phone and laptop on one hotspot, add `--lan`, and open the printed address. This is plain http: passwords travel unencrypted, so use only a network you control, never the internet. A phone browser also withholds location and offline caching from a page that is not https, so tap the map or pick a town.
 
@@ -121,7 +121,7 @@ python deploy/bundle.py
 npx vercel@latest deploy --prod --cwd out/vercel
 ```
 
-It is at <https://tn-roadsos.vercel.app>. Every screen there says that no ambulance will come.
+It is at <https://tn-roadsos.vercel.app>. Every screen there says that no ambulance will come. A push to GitHub does not update it (`vercel.json` turns that off, because the repository root is not what runs there): use the three commands above.
 
 **It shows the public screens only.** Vercel runs several copies of the server when requests arrive together, each with its own temporary database, so a report made on one is unknown to the next. SOS still answers with a hospital, and the phone keeps that answer, but the control room and hospital desk cannot work there: show those from a laptop. Nobody can sign in unless the project is given a `ROADSOS_CONTROL_PASSWORD` environment variable. There is no camera analysis, and an upload over 4.5 MB is refused.
 
@@ -228,7 +228,7 @@ The React screens, against a local server with a throwaway database: SOS to hosp
 
 ## 8. Team
 
-To be added: team name, members and who built what.
+**AXORA:** Adithyan J (team leader), Taarunya Giriraj, S J Karneeshwar, Pradnya Sundar.
 
 Credits and sources: [CREDITS.md](CREDITS.md).
 

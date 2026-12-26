@@ -100,7 +100,7 @@ Tables: `users`, `hospitals`, `police_stations`, `fire_stations`, `ambulances`, 
 | Demonstrable | Everything shown runs from the repository |
 | Real world | District control room runs it; needs a computer, monthly calls, camera permission |
 
-The original concept text quotes the **2026** RoadSoS brief (seven slides, chatbot focus, May 2026 dates). That edition is closed; we follow the 2027 rules in [docs/hackathon_rules.md](docs/hackathon_rules.md).
+The original concept text quotes the **2026** RoadSoS brief (seven slides, chatbot focus, May 2026 dates). That edition is closed; we follow the 2027 rules in [the organisers' page](https://coers.iitm.ac.in/road-safety-hackathon-2027/).
 
 ## 11. Impact, measured how
 

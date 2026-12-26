@@ -81,6 +81,18 @@ class Places(unittest.TestCase):
         self.assertNotIn("specialist", flags("Sri Ramachandra Institute of Higher Education and Research"))
         self.assertEqual(flags("Kovai Hospital"), ())
 
+    def test_sidha_unani_and_dialysis_places_are_not_where_a_crash_victim_goes(self):
+        def flags(name):
+            return places(element(1, {"amenity": "hospital", "name": name}))[0]["flags"]
+
+        for name in ("Rajavinayagar Sidha Hospital", "Government Sidha Hospital",
+                     "Government Unani Hospital", "Tanker Dialysis Foundation Unit",
+                     "Shastha Dialysis Center"):
+            self.assertIn("specialist", flags(name), name)
+        # People's names that only look alike stay usable.
+        for name in ("Dr. Karunanithy Hospital", "Sidharth Hospital"):
+            self.assertNotIn("specialist", flags(name), name)
+
 
 class Shapes(unittest.TestCase):
     def test_simplify_keeps_bends_and_drops_straight_points(self):

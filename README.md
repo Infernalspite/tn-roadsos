@@ -186,7 +186,7 @@ Cost: the software is free and runs on one ordinary laptop. A real service would
 
 ### Software tests
 
-`python -m unittest`: 296 tests on made-up cases with known answers, covering the hospital rule, merging, priority, turned-away and re-routing, logins and what each role may see, the report parser, offline behaviour on the server side, the map data, the detector's logic and its counts, and the ZIP leak check. Four need the detector libraries and are skipped without them. They show the code does what we wrote down. They do **not** show the rule is medically right or that the detector finds real crashes.
+`python -m unittest`: 297 tests on made-up cases with known answers, covering the hospital rule, merging, priority, turned-away and re-routing, logins and what each role may see, the report parser, offline behaviour on the server side, the map data, the detector's logic and its counts, and the ZIP leak check. Four need the detector libraries and are skipped without them. They show the code does what we wrote down. They do **not** show the rule is medically right or that the detector finds real crashes.
 
 ### Tried in a desktop browser, 26 December 2026
 

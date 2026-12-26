@@ -44,6 +44,7 @@ SHOPS = {"tyres": "puncture", "car_repair": "repair", "motorcycle_repair": "repa
 # Not where to take someone hurt on the road.
 SPECIALIST = re.compile(
     r"\beye\b|netra|nethra|dental|homoeo|homeo|maternity|fertility|\bivf\b|ayurved|ayush|siddha|"
+    r"\bsidha\b|\bunani\b|dialysis|"  # whole words: not Sidharth, not Karunanithy
     r"preventive|urolog|\bchest\b|allergy|herbal|naturopath|maka?p?peru|மகப்பேறு|^vasan\s*$|"
     r"\bskin\b|cancer|kidney|urology|mental|psychiatr|veter|vetin|diabet|physiotherap|ear nose|"
     r"\bent\b|leprosy|tuberculosis|\bt\.?b\.? |de.?addiction|child|paediatr|pediatr|obstetr|"

@@ -1,6 +1,6 @@
 /* The public front door, as a board of rounded cards. SOS first; everything else explains itself underneath. */
 import { motion } from "framer-motion";
-import { ArrowRight, Bot, Building2, ClipboardPlus, Cross, Flame, LocateFixed, Phone, Radio, Shield, Siren, Truck, UserRound, Video } from "lucide-react";
+import { ArrowRight, Bot, Building2, ClipboardPlus, Cross, Flame, LocateFixed, Phone, Radio, Shield, Siren, Truck, UserRound } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { DemoNotice } from "../../components/common/DemoNotice";
@@ -208,11 +208,6 @@ export default function Landing() {
         </div>
 
         <section>
-          <Link to="/app/cameras" className="group mb-4 flex items-center gap-4 rounded-[28px] border border-line bg-surface p-5 shadow-soft transition-all hover:-translate-y-1 hover:border-accent hover:shadow-float sm:p-6">
-            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-hl text-accent"><Video size={23} /></span>
-            <span className="min-w-0 flex-1"><b className="block font-display text-lg">{t("cameras_title")}</b><span className="block text-sm text-muted">{t("cameras_teaser")}</span></span>
-            <ArrowRight size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-1" />
-          </Link>
           <h2 className="mb-2.5 px-2 pt-2 text-lg font-bold">{t("who_are_you")}</h2>
           <div className="grid gap-4 md:grid-cols-3">
             {([["/app", UserRound, "role_citizen"], ["/login?role=control", Radio, "role_control"], ["/login?role=hospital", Building2, "role_hospital"]] as const).map(([to, Icon, key]) => (

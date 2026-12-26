@@ -13,7 +13,6 @@ import { useReference } from "./context/reference";
 import { usePrefs, useSession, useUi } from "./context/store";
 import { CitizenLayout } from "./layouts/CitizenLayout";
 import Assistant from "./pages/Citizen/Assistant";
-import Cameras from "./pages/Citizen/Cameras";
 import Help from "./pages/Citizen/Help";
 import CitizenHome from "./pages/Citizen/Home";
 import Nearby from "./pages/Citizen/Nearby";
@@ -88,7 +87,6 @@ export default function App() {
             <Route path="/app" element={<CitizenLayout />}>
               <Route index element={<CitizenHome />} />
               <Route path="nearby" element={<Nearby />} />
-              <Route path="cameras" element={<Cameras />} />
               <Route path="report" element={<Report />} />
               <Route path="assistant" element={<Assistant />} />
               <Route path="reports" element={<Reports />} />

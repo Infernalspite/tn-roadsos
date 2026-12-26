@@ -123,7 +123,7 @@ npx vercel@latest deploy --prod --cwd out/vercel
 
 It is at <https://tn-roadsos.vercel.app>. Every screen there says that no ambulance will come. A push to GitHub does not update it (`vercel.json` turns that off, because the repository root is not what runs there): use the three commands above.
 
-**It shows the public screens only.** Vercel runs several copies of the server when requests arrive together, each with its own temporary database, so a report made on one is unknown to the next. SOS still answers with a hospital, and the phone keeps that answer, but the control room and hospital desk cannot work there: show those from a laptop. Nobody can sign in unless the project is given a `ROADSOS_CONTROL_PASSWORD` environment variable. The camera detector cannot run there, so `/app/cameras` shows a recorded run of it (remake it with `python deploy/record_camera.py`), and an upload over 4.5 MB is refused.
+**It shows the public screens only.** Vercel runs several copies of the server when requests arrive together, each with its own temporary database, so a report made on one is unknown to the next. SOS still answers with a hospital, and the phone keeps that answer, but the control room and hospital desk cannot work there: show those from a laptop. Nobody can sign in unless the project is given a `ROADSOS_CONTROL_PASSWORD` environment variable. There is no camera analysis, and an upload over 4.5 MB is refused.
 
 ```powershell
 python -m unittest
@@ -153,7 +153,7 @@ curl.exe -L --create-dirs -o videos/vtest.avi https://raw.githubusercontent.com/
 .venv\Scripts\python run.py live
 ```
 
-Then **Cameras → Start** in the control room. Beside the picture: what is in view, where things have been, how fast they moved (in body-lengths per second, since one camera view cannot give km/h), the busiest parts of the picture, the types seen and how long each stood still. A camera within 2 km of an accident starts by itself on the dashboard; the switch there turns that off. To use your own footage, put it in `videos/` and name it in the `video` column of `data/tamilnadu/cameras.csv`. The practice camera's position is made up. `.venv\Scripts\python run.py evaluate` measures the detector on clips listed in `videos/clips.csv` (`file,crash_at,split`).
+Then **Cameras → Start** in the control room. Until then the screen plays a recorded run, made by `python deploy/record_camera.py`. Beside the picture: what is in view, where things have been, how fast they moved (in body-lengths per second, since one camera view cannot give km/h), the busiest parts of the picture, the types seen and how long each stood still. A camera within 2 km of an accident starts by itself on the dashboard; the switch there turns that off. To use your own footage, put it in `videos/` and name it in the `video` column of `data/tamilnadu/cameras.csv`. The practice camera's position is made up. `.venv\Scripts\python run.py evaluate` measures the detector on clips listed in `videos/clips.csv` (`file,crash_at,split`).
 
 ### The card and survey study
 

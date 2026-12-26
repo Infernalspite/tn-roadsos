@@ -5,6 +5,7 @@ import { Camera as CameraIcon, Check, Flame, Pause, Play, Snowflake, Square, Tri
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, cx, DemoTag, Empty } from "../../components/common/ui";
+import { SampleClip } from "../../components/common/SampleClip";
 import { CameraClip } from "../../components/emergency/IncidentPanel";
 import { useControl } from "../../context/control";
 import { usePoll } from "../../hooks";
@@ -21,7 +22,7 @@ export default function CCTV() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold">CCTV monitoring</h1>
-        <p className="text-sm text-muted">No live government feed is connected. A recorded video stands in for one camera.</p>
+        <p className="text-sm text-muted">A sample video is shown for now. When access to road cameras is given, their videos will show here instead.</p>
       </div>
 
       {alerts.map(i => (
@@ -96,18 +97,17 @@ function Feed({ camera }: { camera: Camera }) {
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <h2 className="min-w-0 flex-1 truncate font-bold">{camera.name}</h2>
-        <Badge tone={feed?.running ? "good" : "muted"} dot={feed?.running}>{feed?.running ? "Analysing" : feed?.finished ? "Video ended" : ready ? "Stopped" : "Unavailable"}</Badge>
+        <Badge tone={feed?.running ? "good" : "muted"} dot={feed?.running}>{feed?.running ? "Analysing" : feed?.finished ? "Video ended" : "Sample video"}</Badge>
         <DemoTag>Recorded video</DemoTag>
       </div>
       <div className="relative aspect-video bg-[#05080f]">
         {has ? (
           <img src={`/frame/${camera.id}.jpg?t=${tick}`} alt={`Latest analysed frame from ${camera.name}, with boxes around people and vehicles`}
             onLoad={() => setLoaded(true)} onError={() => setTimeout(() => setLoaded(true), 500)} className="h-full w-full object-contain" />
+        ) : feed?.error ? (
+          <div className="grid h-full place-items-center px-6 text-center text-sm text-white/70">{feed.error}</div>
         ) : (
-          <div className="grid h-full place-items-center px-6 text-center text-sm text-white/70">
-            {!state.detector ? "The detector is not installed: see README, Camera detector." : !camera.video ? "No video file for this camera."
-              : feed?.error ?? "Press Start to analyse this camera's recorded video."}
-          </div>
+          <SampleClip label={`Sample video standing in for ${camera.name}`} />
         )}
         {has && heat && stats && (
           <div aria-hidden className="pointer-events-none absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${stats.heat[0]?.length || 1}, 1fr)` }}>

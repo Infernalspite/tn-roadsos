@@ -1,13 +1,12 @@
-"""Record one run of the camera detector for the public demo, which cannot run it.
+"""Record one run of the camera detector, for the control room screen to show until a feed is connected.
 
     .venv/Scripts/python.exe deploy/record_camera.py
 
 Needs requirements-detector.txt, models/yolox_s.onnx and videos/vtest.avi (see README).
-Writes the annotated clip (faces already blurred by the detector), a still and the run's
-counts into web/src. Build web/ afterwards.
+Writes the annotated clip (faces already blurred by the detector) and a still into web/src.
+Build web/ afterwards.
 """
 import sys
-from datetime import date
 from pathlib import Path
 
 import cv2
@@ -23,7 +22,6 @@ SECONDS = 20
 WIDTH = 576
 STILL_AT_S = 4  # late enough that the tracker has boxed everyone
 ASSETS = ROOT / "web" / "src" / "assets"
-COUNTS = ROOT / "web" / "src" / "data" / "cameraDemo.ts"
 
 
 def main():
@@ -57,11 +55,6 @@ def main():
         capture.release()
         if writer:
             writer.release()
-    COUNTS.write_text(
-        "/* Written by deploy/record_camera.py from one real run. Do not edit by hand. */\n"
-        f'export const CAMERA_DEMO = {{ clip: "{CLIP}", recorded: "{date.today()}", seconds: {SECONDS}, '
-        f"frames: {frames}, people: {people}, vehicles: {vehicles}, alerts: {alerts} }};\n",
-        encoding="utf-8")
     size = (ASSETS / "camera-demo.webm").stat().st_size
     print(f"{frames} frames, {size / 1e6:.2f} MB | people {people}, vehicles {vehicles}, alerts {alerts}")
 

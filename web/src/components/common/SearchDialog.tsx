@@ -33,7 +33,7 @@ export function SearchDialog() {
   }, [open]);
 
   const screens: [string, string][] = [["/app", t("home")], ["/app/nearby", t("nearby")], ["/app/report", t("report")],
-    ["/app/assistant", t("assistant")], ["/app/reports", t("my_reports")], ["/app/help", t("help")], ["/app/quiz", t("quiz")], ["/login", t("sign_in")]];
+    ["/app/assistant", t("assistant")], ["/app/reports", t("my_reports")], ["/app/help", t("help")], ["/app/quiz", t("quiz")], ["/app/cameras", t("cameras_title")], ["/login", t("sign_in")]];
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (hay: string) => words.every(w => hay.toLowerCase().includes(w));
   const pages = screens.filter(([, label]) => matches(label));

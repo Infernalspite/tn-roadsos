@@ -65,6 +65,13 @@ const en = {
   otp_phone: "Mobile number", otp_send: "Get a demo code", otp_demo: "Demo only: no SMS is sent. Your code is {code}.",
   otp_code: "6-digit code", otp_verify: "Verify", otp_bad_phone: "Enter a 10-digit mobile number", otp_bad: "That code does not match",
   otp_done: "Saved on this phone only.", sign_out: "Sign out", theme: "Switch theme", language: "Language",
+  cameras_title: "Road cameras", cameras_teaser: "See the detector that watches a camera for signs of a crash",
+  cameras_body: "The detector finds people and vehicles in video and looks for signs of a crash. A person in the control room must confirm before anything is sent.",
+  cameras_recorded: "Recorded run, not a live camera",
+  cameras_clip: "The clip is a public sample of people walking. It is not a Tamil Nadu road and has no accident in it. The detector has not yet been measured on real crash footage.",
+  cameras_people: "Most people in one picture", cameras_vehicles: "Most vehicles in one picture", cameras_alerts: "Crash alerts raised",
+  cameras_counts: "These are the detector's own counts, not checked by hand. Faces are blurred before a picture is shown.",
+  cameras_live: "The live version runs on a laptop, in the control room. The steps are in the project's README.",
   prototype: "Student prototype, not an official notice", public_demo: "Student demo. No ambulance will come. In a real emergency call", back: "Back", close: "Close", search: "Search",
 } as const;
 
@@ -133,6 +140,13 @@ const ta: Record<Key, string> = {
   otp_phone: "கைபேசி எண்", otp_send: "மாதிரிக் குறியீடு பெறு", otp_demo: "மாதிரி மட்டும்: SMS அனுப்பப்படாது. குறியீடு {code}.",
   otp_code: "6 இலக்கக் குறியீடு", otp_verify: "சரிபார்", otp_bad_phone: "10 இலக்க எண்ணை உள்ளிடவும்", otp_bad: "குறியீடு பொருந்தவில்லை",
   otp_done: "இந்தத் தொலைபேசியில் மட்டும் சேமிக்கப்பட்டது.", sign_out: "வெளியேறு", theme: "தோற்றம் மாற்று", language: "மொழி",
+  cameras_title: "சாலைக் கேமராக்கள்", cameras_teaser: "விபத்தின் அறிகுறிகளைக் கேமராவில் கவனிக்கும் கருவியைப் பாருங்கள்",
+  cameras_body: "இக்கருவி காணொளியில் ஆட்களையும் வாகனங்களையும் கண்டறிந்து, விபத்தின் அறிகுறிகளைத் தேடுகிறது. எதுவும் அனுப்பப்படும் முன் கட்டுப்பாட்டு அறையில் ஒருவர் உறுதிப்படுத்த வேண்டும்.",
+  cameras_recorded: "பதிவு செய்த ஓட்டம், நேரடிக் கேமரா அல்ல",
+  cameras_clip: "இது நடந்து செல்லும் ஆட்களைக் காட்டும் பொது மாதிரிக் காணொளி. தமிழ்நாட்டுச் சாலை அல்ல; இதில் விபத்து இல்லை. உண்மையான விபத்துக் காட்சிகளில் இக்கருவி இன்னும் அளவிடப்படவில்லை.",
+  cameras_people: "ஒரே படத்தில் அதிகபட்ச ஆட்கள்", cameras_vehicles: "ஒரே படத்தில் அதிகபட்ச வாகனங்கள்", cameras_alerts: "எழுந்த விபத்து எச்சரிக்கைகள்",
+  cameras_counts: "இவை கருவியின் சொந்த எண்ணிக்கைகள்; கையால் சரிபார்க்கப்படவில்லை. படம் காட்டப்படும் முன் முகங்கள் மங்கலாக்கப்படுகின்றன.",
+  cameras_live: "நேரடிப் பதிப்பு ஒரு மடிக்கணினியில், கட்டுப்பாட்டு அறையில் இயங்குகிறது. செய்முறை README-யில் உள்ளது.",
   prototype: "மாணவர் முன்மாதிரி, அரசு அறிவிப்பு அல்ல", public_demo: "மாணவர் செய்முறை விளக்கம். ஆம்புலன்ஸ் வராது. உண்மையான அவசரத்தில் அழைக்கவும்:", back: "பின்", close: "மூடு", search: "தேடு",
 };
 

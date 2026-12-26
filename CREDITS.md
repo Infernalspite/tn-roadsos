@@ -10,7 +10,7 @@
 | [UK Highway Code, annex 7](https://www.gov.uk/guidance/the-highway-code/annex-7-first-aid-on-the-road) | The first-aid lines on the public screen, reworded and translated | © Crown copyright. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
 | The browser's speech service; Google Maps links | The **Speak** and **Directions** buttons, only when pressed | Their makers' terms |
 | [YOLOX-s](https://github.com/Megvii-BaseDetection/YOLOX) model, release 0.1.1rc0, by Megvii; trained on [COCO](https://cocodataset.org/) | Finding people and vehicles in video | Apache 2.0; downloaded, not redistributed here |
-| [OpenCV sample video `vtest.avi`](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi) | Checking the detector on ordinary footage | From the OpenCV repository (Apache 2.0); not redistributed here |
+| [OpenCV sample video `vtest.avi`](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi) | Checking the detector on ordinary footage | From the OpenCV repository (Apache 2.0). A 20-second copy, with the detector's boxes drawn and faces blurred, is in `web/src/assets/camera-demo.webm` |
 
 ## Software
 

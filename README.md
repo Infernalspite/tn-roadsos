@@ -123,7 +123,7 @@ npx vercel@latest deploy --prod --cwd out/vercel
 
 It is at <https://tn-roadsos.vercel.app>. Every screen there says that no ambulance will come. A push to GitHub does not update it (`vercel.json` turns that off, because the repository root is not what runs there): use the three commands above.
 
-**It shows the public screens only.** Vercel runs several copies of the server when requests arrive together, each with its own temporary database, so a report made on one is unknown to the next. SOS still answers with a hospital, and the phone keeps that answer, but the control room and hospital desk cannot work there: show those from a laptop. Nobody can sign in unless the project is given a `ROADSOS_CONTROL_PASSWORD` environment variable. There is no camera analysis, and an upload over 4.5 MB is refused.
+**It shows the public screens only.** Vercel runs several copies of the server when requests arrive together, each with its own temporary database, so a report made on one is unknown to the next. SOS still answers with a hospital, and the phone keeps that answer, but the control room and hospital desk cannot work there: show those from a laptop. Nobody can sign in unless the project is given a `ROADSOS_CONTROL_PASSWORD` environment variable. The camera detector cannot run there, so `/app/cameras` shows a recorded run of it (remake it with `python deploy/record_camera.py`), and an upload over 4.5 MB is refused.
 
 ```powershell
 python -m unittest

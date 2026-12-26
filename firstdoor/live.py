@@ -30,7 +30,7 @@ ASSETS = {f"/app/{name}": name for name in ("common.js", "common.css", "map.js",
 ASSETS.update({"/sw.js": "sw.js", "/manifest.webmanifest": "manifest.webmanifest"})
 JSON_TYPE = "application/json; charset=utf-8"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-         ".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".svg": "image/svg+xml",
+         ".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webm": "video/webm",
          ".webmanifest": "application/manifest+json", ".csv": "text/csv; charset=utf-8"}
 MAX_BODY = 10_000
 MAX_QUESTION = 500  # characters typed into the chat or the report box

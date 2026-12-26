@@ -219,6 +219,64 @@ class AreaControl(incidents.Control):
             self._log(incident, "rejected", "false alarm, by the operator")
             return self._done(incident)
 
+    # -- what the control room and the desk decide by hand -------------------
+
+    def merge(self, iid, other_id):
+        """The operator says two incidents are one crash: the second folds into the first."""
+        with self.lock:
+            if iid == other_id:
+                raise incidents.IncidentError("those are the same incident")
+            kept = self._get(iid, *incidents.OPEN)
+            other = self._get(other_id, *incidents.OPEN)
+            kept["reports"] = sorted([*kept.get("reports", []), *other.get("reports", [])],
+                                     key=lambda r: r["t"])
+            # The other clip is stored under the other number, so it stays there.
+            kept["detail"] = {**{k: v for k, v in other["detail"].items() if k != "clip"},
+                              **kept["detail"]}
+            kept.setdefault("tokens", []).extend(other.get("tokens", []))  # both can follow it
+            kept["refused"] += [r for r in other["refused"] if r not in kept["refused"]]
+            if not kept["asking"] and other["asking"]:
+                for key in ("category", "period", "answers", "asking", "nearest", "then",
+                            "backup", "reason", "status"):
+                    kept[key] = other.get(key)
+            other["status"], other["merged_into"] = "rejected", iid
+            kept.setdefault("merged_from", []).append(other_id)
+            self._log(other, "merged", f"into {iid}")
+            self._log(kept, "merged", f"{other_id} folded in")
+            if kept["status"] == "alert" and any(
+                    r["source"] not in incidents.NEEDS_CONFIRMING for r in kept["reports"]):
+                kept["status"] = "confirmed"
+                self._log(kept, "confirmed", "by a second source")
+            kept["priority"] = incidents.priority(kept)
+            if kept["status"] != "alert" and not kept["ambulance"]:
+                self._send_ambulance(kept)
+            self._done(other)
+            return self._done(kept)
+
+    def assign(self, iid, ambulance_id):
+        """The operator sends a unit of their own choosing."""
+        with self.lock:
+            incident = self._get(iid, "confirmed", "asking", "accepted", "no_hospital")
+            busy = {i["ambulance"]["id"] for i in self.incidents.values()
+                    if i["ambulance"] and i["status"] not in incidents.CLOSED}
+            unit = next((a for a in self.ambulances
+                         if a.id == ambulance_id and a.id not in busy), None)
+            if unit is None:
+                raise incidents.IncidentError("that unit is not free")
+            self._assign(incident, unit, ", chosen by the control room")
+            return self._done(incident)
+
+    def seen(self, iid, hospital_id):
+        """The desk being asked says it has the request in front of it."""
+        with self.lock:
+            incident = self._get(iid, "asking")
+            if incident["asking"]["id"] != hospital_id:
+                raise incidents.IncidentError(f"{hospital_id} is not being asked about {iid}")
+            if not incident["asking"].get("seen"):
+                incident["asking"]["seen"] = True
+                self._log(incident, "seen", incident["asking"]["name"])
+            return self._done(incident)
+
     # -- turned away, and coming by their own vehicle -----------------------
 
     def turned_away(self, iid, hospital_id, why):

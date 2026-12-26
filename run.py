@@ -255,6 +255,12 @@ def cmd_region(args):
     print(f"saved in {folder}")
 
 
+def built_web(root):
+    """The React app's build folder, when it has been built (see README)."""
+    folder = root / "web" / "dist"
+    return folder if (folder / "index.html").is_file() else None
+
+
 def cmd_live(args):
     area_folder = Path(args.area)
     shapes = region.load(area_folder)
@@ -265,7 +271,7 @@ def cmd_live(args):
     cameras = data.load_cameras(area_folder / "cameras.csv")
     app = live.App(ROOT, shapes, checked, cfg,
                    data.load_ambulances(area_folder / "ambulances.csv"), cameras, args.state,
-                   lan=args.lan,
+                   lan=args.lan, web=None if args.classic else built_web(ROOT),
                    router=routing.Router(None if args.offline else routing.http_get))
     first_login = app.auth.first_run(Path(args.state))
     print(f"{sum(p['kind'] == 'hospital' for p in shapes.places)} hospitals on the map, "
@@ -276,6 +282,8 @@ def cmd_live(args):
     except OSError as err:
         raise data.DataError(f"cannot open port {args.port} ({err}). Try --port 8001.")
     base = f"http://127.0.0.1:{server.server_address[1]}"
+    print("screens: " + ("the new app (web/dist)" if app.web else
+                         "classic; build web/ for the new app (see README)"))
     print(f"public screen (no login): {base}/")
     print(f"control room (login):     {base}/control")
     print(f"hospital desk (login):    {base}/hospital")
@@ -424,6 +432,8 @@ def parser():
             p.add_argument("--lan", action="store_true", help="let phones on the hotspot in")
             p.add_argument("--offline", action="store_true",
                            help="never ask the road router, use estimates")
+            p.add_argument("--classic", action="store_true",
+                           help="the plain HTML screens instead of the new app")
         if name == "times":
             p.add_argument("--offline", action="store_true", help="estimates only")
     return top

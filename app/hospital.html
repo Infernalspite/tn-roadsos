@@ -17,10 +17,12 @@
   <h1 id="name"></h1>
   <p id="others" class="row"></p>
   <div id="incoming"></div>
+  <div class="stage minimap" id="whereBox" hidden><div class="map" id="where" aria-label="Where the vehicle on its way is now"></div></div>
   <div id="ours"></div>
   <details id="shift" hidden><summary>Shift check-in: what can you take?</summary><div id="form"></div></details>
 </main>
 <script src="/app/common.js"></script>
+<script src="/app/map.js"></script>
 <script>
 "use strict";
 window.onSignedOut = () => location.replace("/login?next=/hospital");
@@ -32,7 +34,8 @@ function caseBox(i) {
   const box = el("div", { className: "case " + (i.category || "") },
     el("h2", { textContent: CATEGORY[i.category] || "Accident" }),
     el("p", { textContent: "From " + i.place + ". About " + whole(i.minutes) + " min away. " + i.id + ", priority " + PRIORITY[i.priority].toLowerCase() + "." }));
-  if (i.coming) box.append(el("p", { className: "banner" }, el("b", { textContent: "Arriving by " + latest.vehicles[i.coming.vehicle] + ", not by ambulance." })));
+  if (i.coming) box.append(el("p", { className: "banner" }, el("b", { textContent: "Arriving by " + latest.vehicles[i.coming.vehicle] + ", not by ambulance. " }),
+    i.position ? km(latest.hospital, i.position).toFixed(1) + " km from you, position sent at " + clock(i.position.t) + "." : "No live position shared yet."));
   else if (i.ambulance) box.append(el("p", { className: "small soft", textContent: "SIMULATED " + i.ambulance.kind + " ambulance, " + (i.ambulance.stage === "on_way" ? "on the way" : i.ambulance.stage.replace(/_/g, " ")) + "." }));
   const said = i.reports.map(r => [r.injured ? r.injured + " hurt" : "", r.vehicles || "", r.note || ""].filter(Boolean).join(", ")).filter(Boolean);
   if (said.length) box.append(el("ul", {}, said.map(text => el("li", { textContent: text }))));
@@ -52,6 +55,25 @@ function caseBox(i) {
     box.append(BUTTON(text, "big", () => { refusing = null; act("/api/reply", { id: i.id, hospital_id: id, accept: false, why }); }));
   box.append(el("p", {}, BUTTON("Back", "quiet", () => { refusing = null; render(latest); })));
   return box;
+}
+
+/* People coming in their own vehicle, on the app's own map: nothing is sent elsewhere. */
+let whereMap = null;
+const mapReady = () => whereMap = whereMap || kept("/api/map").then(shapes => {
+  const map = new DotMap($("where"));
+  map.setShapes(shapes.outline, shapes.roads, []);
+  map.setCentres([], "density");
+  return map;
+});
+
+async function showWhere(desk) {
+  const moving = desk.requests.filter(r => r.coming && r.position);
+  $("whereBox").hidden = !moving.length;
+  if (!moving.length || !changed("where", [desk.hospital.id, moving.map(r => [r.id, r.position.t])])) return;
+  const map = await mapReady();
+  map.setMarks([{ lat: desk.hospital.lat, lon: desk.hospital.lon, kind: "hospital", drop: "blue", label: "Your hospital" },
+    ...moving.map(r => ({ lat: r.position.lat, lon: r.position.lon, kind: "you", cls: "named", label: r.id + " by " + desk.vehicles[r.coming.vehicle] }))]);
+  map.fit([desk.hospital, ...moving.map(r => r.position)], 60);
 }
 
 function checkIn(desk) {
@@ -82,12 +104,13 @@ function render(desk) {
   if (desk.hospital) chosen = desk.hospital.id;
   if (changed("others", desk.waiting))
     $("others").replaceChildren(...desk.waiting.map(w => BUTTON("Request at " + w.name, "", () => { chosen = w.id; refusing = null; refresh(); })));
-  const cases = [desk.hospital && desk.hospital.id, desk.requests.map(r => [r.id, r.status, r.minutes, r.coming, r.reports.length, (r.media || []).length, r.ambulance && r.ambulance.stage, r.category, r.priority]), refusing];
+  const cases = [desk.hospital && desk.hospital.id, desk.requests.map(r => [r.id, r.status, r.minutes, r.coming, r.reports.length, (r.media || []).length, r.ambulance && r.ambulance.stage, r.category, r.priority, r.position && r.position.t]), refusing];
   if (changed("incoming", cases)) {
     const parts = desk.requests.map(caseBox);
     if (!parts.length) parts.push(el("p", { className: "question", textContent: "Nobody on the way." }));
     $("incoming").replaceChildren(...parts);
   }
+  showWhere(desk).catch(() => {});  // the map is extra: the request above stands without it
   if (changed("ours", [desk.hospital && desk.hospital.id, desk.refused])) {
     const parts = [];
     if (desk.refused.length) parts.push(el("p", { className: "banner bad", textContent: "Not being offered to others for: " + desk.refused.join(", ") + "." }),

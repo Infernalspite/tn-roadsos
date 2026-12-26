@@ -24,6 +24,7 @@ def _first(incident, what):
 
 def metrics(found):
     """Counts and median times from recorded incidents. No data gives no number."""
+    found = [i for i in found if not i.get("merged_into")]
     out = {"total": len(found),
            "by_status": _counts(i["status"] for i in found),
            "by_source": _counts(i["source"] for i in found),

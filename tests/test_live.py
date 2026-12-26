@@ -151,11 +151,14 @@ class Tracking(Base):
 
     def test_everyone_can_see_which_hospitals_were_phoned_but_not_by_whom(self):
         self.assertEqual(self.read("/api/checked", who=None), {})
-        caps = {"emergency_day": "yes"}
-        self.post("/api/check", {"hospital_id": "osm-node-1", "caps": caps})
+        caps = {"emergency_day": "yes", "ct_night": "no"}
+        self.post("/api/check", {"hospital_id": "osm-node-1", "caps": caps, "note": "night desk"})
         seen = self.read("/api/checked", who=None)
         self.assertEqual(list(seen), ["osm-node-1"])
+        # What was said on the phone is public, lines left unknown are not listed.
+        self.assertEqual(seen["osm-node-1"]["caps"], caps)
         self.assertNotIn("boss", json.dumps(seen))
+        self.assertNotIn("night desk", json.dumps(seen))
 
 
 class Staff(Base):
@@ -174,6 +177,16 @@ class Staff(Base):
         self.assertIn(b"cannot_take", body)
         self.assertEqual(self.app.store.count("accidents"), 1)
         self.assertGreaterEqual(len(self.read("/api/audit")), 3)
+
+    def test_the_hospital_desk_sees_where_a_vehicle_on_its_way_is(self):
+        desk = self.sign_in("desk")
+        made = self.public_report()
+        mine = {"id": made["incident"]["id"], "token": made["token"]}
+        self.post("/api/coming", {**mine, "vehicle": "auto"}, who=None)
+        self.post("/api/position", {**mine, "lat": 13.005, "lon": 80.2}, who=None)
+        seen = self.read("/api/desk", who=desk)
+        self.assertEqual(seen["requests"][0]["position"]["lat"], 13.005)
+        self.assertEqual(set(seen["hospital"]), {"id", "name", "phone", "lat", "lon"})
 
     def test_a_hospital_desk_answers_only_for_itself(self):
         desk = self.sign_in("desk")
@@ -329,6 +342,97 @@ class Socket(Base):
         response = connection.getresponse()
         self.assertEqual(response.getheader("Content-Encoding"), "gzip")
         self.assertIn("ta", json.loads(gzip.decompress(response.read())))
+
+
+class ByHand(Base):
+    """What the control room and the desk can decide, and what the new screens read."""
+
+    def two_reports(self):
+        first = self.public_report(13.0, 80.2, injured=1)
+        second = self.public_report(13.012, 80.2, injured=3)  # too far apart to merge by itself
+        return first, second
+
+    def test_an_operator_merges_two_reports_and_both_reporters_follow(self):
+        first, second = self.two_reports()
+        kept, other = first["incident"]["id"], second["incident"]["id"]
+        self.assertNotEqual(kept, other)
+        merged = self.post("/api/merge", {"id": kept, "other": other})
+        self.assertEqual((len(merged["reports"]), merged["priority"], merged["merged_from"]),
+                         (2, "high", [other]))
+        incidents = {i["id"]: i for i in self.read("/api/state")["incidents"]}
+        self.assertEqual((incidents[other]["status"], incidents[other]["merged_into"]),
+                         ("rejected", kept))
+        mine = self.read(f"/api/mine?id={other}&token={second['token']}", who=None)
+        self.assertEqual(mine["id"], kept)
+        # One accident, not two, and not a false alarm.
+        analytics = self.read("/api/analytics")
+        self.assertEqual((analytics["metrics"]["total"], len(analytics["series"])), (1, 1))
+        self.post("/api/merge", {"id": kept, "other": kept}, expect=400)
+
+    def test_an_operator_chooses_the_ambulance_but_only_a_free_one(self):
+        first, second = self.two_reports()
+        units = {i["id"]: i["ambulance"]["id"] for i in self.read("/api/state")["incidents"]}
+        iid = first["incident"]["id"]
+        other_unit = units[second["incident"]["id"]]
+        self.post("/api/assign", {"id": iid, "ambulance_id": other_unit}, expect=400)
+        self.post("/api/reject", {"id": second["incident"]["id"]})
+        moved = self.post("/api/assign", {"id": iid, "ambulance_id": other_unit})
+        self.assertEqual(moved["ambulance"]["id"], other_unit)
+
+    def test_the_desk_says_it_has_seen_the_request_and_keeps_a_history(self):
+        made = self.public_report()
+        iid = made["incident"]["id"]
+        desk = self.sign_in("desk")
+        request = self.read("/api/desk", who=desk)["requests"][0]
+        self.assertEqual((request["seen"], request["lat"] > 0), (False, True))
+        self.post("/api/seen", {"id": iid, "hospital_id": "osm-node-1"}, who=desk)
+        self.assertTrue(self.read("/api/desk", who=desk)["requests"][0]["seen"])
+        self.post("/api/seen", {"id": iid, "hospital_id": "osm-node-4"}, expect=403, who=desk)
+        self.post("/api/reply", {"id": iid, "hospital_id": "osm-node-1", "accept": False,
+                                 "why": "ct"}, who=desk)
+        history = self.read("/api/desk", who=desk)["history"]
+        self.assertEqual([(row["id"], row["outcome"]) for row in history], [(iid, "refused")])
+
+    def test_counts_for_the_front_page_need_no_login_and_name_nothing(self):
+        self.public_report()
+        found = self.read("/api/overview", who=None)
+        self.assertEqual((found["active"], found["total"], found["ambulances"]), (1, 1, 2))
+        self.assertEqual(set(found), {"active", "accepted", "total", "checked", "ambulances",
+                                      "ambulances_free"})
+
+    def test_practice_rows_are_always_marked(self):
+        self.public_report()
+        self.post("/api/practice", {"action": "load"})
+        series = self.read("/api/analytics")["series"]
+        self.assertEqual(sum(not row["synthetic"] for row in series), 1)
+        self.assertEqual(sum(row["synthetic"] for row in series), 120)
+
+    def test_the_public_cannot_use_the_new_buttons(self):
+        for path in ("/api/merge", "/api/assign", "/api/seen"):
+            self.post(path, {}, expect=401, who=None)
+
+
+class NewScreens(Base):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        built = Path(tmp.name)
+        (built / "assets").mkdir()
+        (built / "index.html").write_text("<title>app</title>", encoding="utf-8")
+        (built / "assets" / "index-abc.js").write_text("1", encoding="utf-8")
+        self.options = {"web": built}
+        super().setUp()
+
+    def test_every_screen_is_the_same_page_and_data_is_still_guarded(self):
+        for path in ("/", "/app/reports/I001", "/control/map", "/hospital"):
+            status, kind, body = self.get(path)
+            self.assertEqual((status, kind[:9], body), (200, "text/html", b"<title>app</title>"), path)
+        reply = self.get("/assets/index-abc.js")
+        self.assertEqual(reply[0], 200)
+        self.assertIn("immutable", reply.headers["Cache-Control"])
+        self.assertEqual(self.get("/api/state")[0], 401)
+        for path in ("/assets/../index.html", "/assets/missing.js", "/secret.txt"):
+            self.assertEqual(self.get(path)[0], 404, path)
 
 
 class Languages(unittest.TestCase):

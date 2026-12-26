@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* -- design tokens: one set of names, two themes ------------------------------ */
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --raised: #edf0f7;
+  --line: #e1e6f0;
+  --ink: #0d1526;
+  --muted: #5a6479;
+  --accent: #1d5cff;
+  --accent-ink: #ffffff;
+  --cyan: #0784a8;
+  --danger: #dc1b30;
+  --warn: #b45f06;
+  --ok: #08825a;
+  /* severity: one hue, ordered (checked with the dataviz palette validator on each surface) */
+  --sev-low: #86b6ef;
+  --sev-medium: #3987e5;
+  --sev-high: #184f95;
+  --shadow: 0 1px 2px rgb(16 24 48 / 0.05), 0 10px 30px -12px rgb(16 24 48 / 0.14);
+  --shadow-lg: 0 2px 6px rgb(16 24 48 / 0.06), 0 30px 70px -20px rgb(16 24 48 / 0.28);
+  --map-land: #ffffff;
+  --map-water: #e8eef8;
+  --map-road: #c3cde0;
+  --map-border: #9fb0ce;
+  color-scheme: light;
+}
+.dark {
+  --bg: #070b16;
+  --surface: #0f1628;
+  --raised: #17203a;
+  --line: #232d49;
+  --ink: #ebf0ff;
+  --muted: #919dba;
+  --accent: #4d8dff;
+  --accent-ink: #06122e;
+  --cyan: #2ad3ee;
+  --danger: #ff5263;
+  --warn: #fbbf3c;
+  --ok: #3bd9a0;
+  --sev-low: #184f95;
+  --sev-medium: #3987e5;
+  --sev-high: #9ec5f4;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -14px rgb(0 0 0 / 0.7);
+  --shadow-lg: 0 2px 8px rgb(0 0 0 / 0.5), 0 34px 80px -24px rgb(0 0 0 / 0.85);
+  --map-land: #0f1830;
+  --map-water: #070b16;
+  --map-road: #293659;
+  --map-border: #3b4d7c;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-cyan: var(--cyan);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+  --font-sans: "Inter", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, sans-serif;
+  --shadow-soft: var(--shadow);
+  --shadow-float: var(--shadow-lg);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  :lang(ta) h1, :lang(ta) h2, :lang(ta) h3 { letter-spacing: 0; line-height: 1.35; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button, a, select, summary { touch-action: manipulation; }
+  select { color: var(--ink); background: var(--surface); }
+}
+
+/* Colours ease when the theme changes, where the browser has no view transitions. */
+.theme-fade, .theme-fade * { transition: background-color 0.35s, border-color 0.35s, color 0.35s !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* -- SOS ---------------------------------------------------------------------- */
+@keyframes sos-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.75); opacity: 0; } }
+.sos-ring { animation: sos-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+
+@keyframes dash { to { stroke-dashoffset: -200; } }
+.route-dash { stroke-dasharray: 6 10; animation: dash 14s linear infinite; }
+@keyframes drift { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(3%, -4%, 0); } }
+.drift { animation: drift 18s ease-in-out infinite; }
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton { background: linear-gradient(90deg, var(--raised) 30%, var(--line) 50%, var(--raised) 70%); background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite; border-radius: 14px; }
+
+/* -- maps --------------------------------------------------------------------- */
+.leaflet-container { background: var(--map-water); font-family: var(--font-sans); height: 100%; width: 100%; }
+.leaflet-tile-pane { filter: saturate(0.55) brightness(1.02); }
+.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(185deg) saturate(0.55) brightness(0.92) contrast(0.92); }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted) !important;
+  border-radius: 8px 0 0 0; font-size: 10px; }
+.leaflet-control-attribution a { color: var(--muted) !important; }
+.leaflet-bar { border: 0 !important; box-shadow: var(--shadow) !important; border-radius: 14px !important; overflow: hidden; }
+.leaflet-bar a { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important;
+  width: 36px !important; height: 36px !important; line-height: 36px !important; }
+.leaflet-tooltip { background: var(--ink); color: var(--bg); border: 0; border-radius: 10px; font-weight: 600; font-size: 12px;
+  box-shadow: var(--shadow); }
+.leaflet-tooltip::before { display: none; }
+
+.pin { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 999px; color: #fff; background: var(--tone, var(--accent));
+  border: 2px solid var(--surface); box-shadow: 0 6px 16px rgb(0 0 0 / 0.28); position: relative; }
+.pin-soft { background: var(--surface); color: var(--tone); border-color: color-mix(in srgb, var(--tone) 45%, var(--surface)); }
+.pin-picked { outline: 3px solid var(--tone); outline-offset: 3px; }
+.pin-pulse::before, .pin-pulse::after { content: ""; position: absolute; inset: -2px; border-radius: 999px; border: 2px solid var(--tone);
+  animation: sos-ring 2s ease-out infinite; pointer-events: none; }
+.pin-pulse::after { animation-delay: 1s; }
+.gliding { transition: transform 1s linear; }
+.zooming .gliding { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* Outside the layers above, so these win over the utility classes. */
+/* Tamil words are longer: three tiles a row, and let a very long word break. */
+:lang(ta) .quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:lang(ta) .quick-label { font-size: 11.5px; overflow-wrap: anywhere; }

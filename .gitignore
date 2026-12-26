@@ -2,6 +2,8 @@ __pycache__/
 .venv/
 out/
 dist/
+node_modules/
+*.tsbuildinfo
 models/
 videos/
 data_public/

@@ -96,6 +96,7 @@
 </footer>
 
 <section class="drawer" id="drawer" aria-live="polite" hidden>
+  <p class="calls" id="calls"></p>
   <div id="flow"></div>
   <div id="scene"></div>
   <div id="record" hidden>
@@ -198,16 +199,29 @@ function row(p) {
   ];
   const tags = p.flags.filter(f => ["major", "emergency", "govt"].includes(f))
     .map(f => el("span", { className: "tagline " + f, textContent: t(f === "emergency" ? "emergency_tag" : f) }));
-  if (checked[p.id]) tags.unshift(el("span", { className: "tagline major", textContent: t("checked_on", { date: checked[p.id] }) }));
+  if (checked[p.id]) tags.unshift(el("span", { className: "tagline major", textContent: t("checked_on", { date: checked[p.id].on }) }));
   const name = el("div", { className: "name" }, el("span", { textContent: nameOf(p) }),
     el("span", { textContent: t("km", { n: p.km.toFixed(1) }) }));
   const where = [p.address, p.district].filter(Boolean).join(", ");
   const item = el("li", { className: "result" + (picked === p.id ? " picked" : "") }, name,
     where ? el("div", { className: "small soft", textContent: where }) : null,
     el("div", { className: "small soft" }, tags, t("about_minutes", { n: driveMinutes(p.km) })),
+    checked[p.id] ? capsLines(checked[p.id].caps) : null,
     el("div", { className: "acts" }, acts));
   item.onclick = event => { if (!event.target.closest("a")) pick(p); };
   return item;
+}
+
+/* What the phone call was told. Lines that were left unknown are not mentioned. */
+function capsLines(caps) {
+  return [["yes", "has"], ["no", "has_not"]].map(([answer, key]) => {
+    const names = ["emergency", "ct", "neuro", "ortho", "surgeon"].flatMap(cap => {
+      const when = ["day", "night"].filter(p => caps[cap + "_" + p] === answer);
+      if (!when.length) return [];
+      return [t("cap_" + cap) + (when.length === 1 ? " (" + t("at_" + when[0]) + ")" : "")];
+    });
+    return names.length ? el("div", { className: "small", textContent: t(key, { list: names.join(", ") }) }) : null;
+  });
 }
 
 function drawList() {
@@ -558,6 +572,9 @@ function aid() {
 
 function drawDrawer() {
   if ($("drawer").hidden) return;
+  // The panel covers the header on a phone, so the two numbers come with it.
+  if (changed("calls", lang)) $("calls").replaceChildren(...["108", "112"].map(n =>
+    link(t("call_place") + " " + n, "tel:" + n, { className: "button" })));
   const live = view && OPEN.includes(view.status);
   const step = count > 0 ? "count" : !view ? "none" : asking ? "ask" : "result";
   if (changed("flow", [step, count, view && { ...view, ambulance: view.ambulance && ambulanceLine(view.ambulance) }, lang, answers, merged])) {

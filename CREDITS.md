@@ -16,18 +16,25 @@
 
 | What | Used for |
 | --- | --- |
-| Python standard library, with SQLite | Everything except the camera detector |
+| Python standard library, with SQLite | The server and database |
+| [React](https://react.dev/) and React DOM (MIT), [React Router](https://reactrouter.com/) (MIT), [Zustand](https://github.com/pmndrs/zustand) (MIT) | The screens in `web/` |
+| [Vite](https://vite.dev/) (MIT), [TypeScript](https://www.typescriptlang.org/) (Apache 2.0), [Tailwind CSS](https://tailwindcss.com/) (MIT) | Building and styling them |
+| [Motion for React, the Framer Motion package](https://motion.dev/) (MIT) | Animation |
+| [Recharts](https://recharts.org/) (MIT) | Charts in the new screens |
+| [Lucide](https://lucide.dev/) (ISC) | Icons; some shapes are copied into `web/src/components/maps/glyphs.ts` for map markers |
+| [Leaflet](https://leafletjs.com/) (BSD 2-Clause) and [React Leaflet](https://react-leaflet.js.org/) (**Hippocratic License 2.1**, an ethical-source licence) | Maps in the new screens |
+| [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans), [Inter](https://fonts.google.com/specimen/Inter) and [Noto Sans Tamil](https://fonts.google.com/noto/specimen/Noto+Sans+Tamil) (SIL Open Font Licence 1.1), loaded from Google Fonts | Text in the new screens; not redistributed |
 | [OpenCV](https://opencv.org/) (Apache 2.0) | Reading and writing video pictures |
 | [ONNX Runtime](https://onnxruntime.ai/) (MIT) | Running the model |
 | [NumPy](https://numpy.org/) (BSD) | Arrays |
 | [ByteTrack](https://arxiv.org/abs/2110.06864), Zhang et al. 2022 | The two-stage matching idea; our own code, no ByteTrack code copied |
-| [Leaflet 1.9.4](https://leafletjs.com/) (BSD 2-Clause), loaded from unpkg | `out/map.html` only |
+| [Leaflet 1.9.4](https://leafletjs.com/) (BSD 2-Clause), loaded from unpkg | `out/map.html` |
 | Microsoft Edge (headless) | Printing cards to PDF |
-| [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL Open Font Licence 1.1), loaded from Google Fonts | Headings and text; not redistributed |
+| [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL Open Font Licence 1.1), loaded from Google Fonts | Headings and text in the classic screens; not redistributed |
 | Nirmala UI and Segoe UI (Windows system fonts) | Tamil text, and everything when there is no internet; not redistributed |
 | Okabe–Ito colour-blind-safe colours | Map |
 
-Card pictures, the dot map, the app icon and its symbols were drawn for this project. The screen layouts, the raised-dot map and the light editorial look follow design references the team chose (a dispatch dashboard, a video-analytics screen, a map dashboard and a landing page); no code, artwork or data from them is used. The charts are our own SVG and canvas code.
+Card pictures, the dot map, the app icon and its symbols were drawn for this project. The screen layouts, the raised-dot map and the light editorial look follow design references the team chose (a dispatch dashboard, a video-analytics screen, a map dashboard and a landing page); no code, artwork or data from them is used. In the classic screens the charts are our own SVG and canvas code.
 
 ## Sources
 

@@ -128,6 +128,7 @@ textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1
   color: var(--tone); }
 .pin.drop.red { --tone: var(--red); } .pin.drop.amber { --tone: #d9730d; }
 .pin.drop.blue { --tone: var(--blue); } .pin.drop.teal { --tone: var(--ink); }
+.pin.drop.green { --tone: var(--green); } .pin.drop.grey { --tone: var(--soft); }
 .pin.drop > svg { width: 46px; height: 58px; filter: drop-shadow(0 6px 8px rgba(20, 20, 19, 0.28)); }
 .pin.drop::before { content: ""; position: absolute; left: 50%; top: 40%; width: 66px; height: 66px;
   margin: -33px 0 0 -33px; border-radius: 50%; border: 1px solid var(--tone); background: color-mix(in srgb, var(--tone) 10%, transparent);
@@ -216,6 +217,9 @@ textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1
 .drawer { left: 24px; top: 72px; bottom: 40px; width: 440px; max-width: calc(100vw - 32px); overflow: auto; padding: 20px; }
 .drawer .big { display: block; width: 100%; min-height: 58px; margin-top: 10px; font-size: 1.15rem; }
 .drawer .big.stop { background: var(--red); border-color: var(--red); color: #fff; }
+.drawer .calls { position: sticky; top: -20px; z-index: 2; display: flex; gap: 8px; margin: -20px -20px 12px; padding: 12px 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+.drawer .calls a { flex: 1; justify-content: center; text-align: center; border-color: var(--red); color: var(--red); font-weight: 600; }
 .drawer .count { font: 400 7rem/1 var(--display); text-align: center; margin: 10px 0; color: var(--red); }
 .question { font: 400 1.9rem/1.2 var(--display); margin: 16px 0; }
 :lang(ta) .question { font-size: 1.35rem; line-height: 1.45; }
@@ -277,6 +281,7 @@ video.recording { background: #000; max-height: 50vh; }
 .desk select { width: 100%; }
 .desk .big { display: block; width: 100%; min-height: 62px; margin-top: 10px; font-size: 1.15rem; }
 .desk .big.stop { border-width: 2px; }
+.desk .minimap { height: 260px; margin: 12px 0; }
 .case { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin: 14px 0; }
 .case h2::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 5px; background: var(--lavender); }
 .case h2 { justify-content: flex-start; }

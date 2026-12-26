@@ -178,6 +178,7 @@
     <p class="row"><button id="day" type="button">Day</button><button id="night" type="button">Night</button>
       <button id="restoreAll" type="button" class="quiet">Undo what-ifs</button></p>
     <div class="bignum"><b id="gapCount"></b><span id="gap"></span></div>
+    <p id="gapLost" role="status"></p>
     <p class="small soft">Press a hospital on the map to see what happens without it.</p>
     <p class="small soft">Red markers are large hospitals not checked by phone: nothing says their scanner works at night, so until hospitals are phone-checked day and night look the same. An estimate from map tags and an assumed road speed, not a finding.</p>
   </div>
@@ -249,7 +250,7 @@ const LEVEL = { checked_yes: "Phone checked: can", checked_no: "Phone checked: c
 const STAGE = { on_way: "on the way to the spot", at_scene: "at the spot", to_hospital: "taking them to hospital",
   at_hospital: "at the hospital", stood_down: "called back" };
 const CAPS = { emergency: "Emergency room", ct: "CT scan", neuro: "Neurosurgeon", ortho: "Orthopaedic surgeon", surgeon: "General surgeon" };
-const EVENT = { reported: ["Alert received", "red"], also_reported: ["Another report", "red"], confirmed: ["Confirmed", "amber"],
+const EVENT = { reported: ["Alert received", "red"], merged: ["Reports merged", ""], seen: ["Hospital has seen it", ""], also_reported: ["Another report", "red"], confirmed: ["Confirmed", "amber"],
   rejected: ["Set aside as false", ""], ambulance: ["Ambulance sent", "amber"], questions: ["Injury noted", "amber"],
   asked: ["Hospital asked", "amber"], accepted: ["Hospital accepted", "green"], cannot_take: ["Hospital cannot take", "red"],
   no_hospital: ["No hospital left", "red"], turned_away: ["Turned away at the gate", "red"],
@@ -362,9 +363,10 @@ function centre() {
 
 function drawMap() {
   const list = shown().filter(x => OPEN.includes(x.status)), i = current();
-  if (!changed("marks", [list.map(x => [x.id, x.status]), picked, state.ambulances.map(a => [a.lat, a.lon, a.busy]), i && i.status, i && i.asking && i.asking.id, i && i.route && i.route.length])) return;
+  if (!changed("marks", [list.map(x => [x.id, x.status, tone(x)]), picked, state.ambulances.map(a => [a.lat, a.lon, a.busy]), i && i.status, i && i.asking && i.asking.id, i && i.route && i.route.length, i && i.position && i.position.t])) return;
   const marks = list.map(x => ({
-    lat: x.lat, lon: x.lon, kind: "accident", drop: "red", label: "Accident, " + short(x.place, 26),
+    // Red needs a person or is high priority, amber is waiting, green is accepted.
+    lat: x.lat, lon: x.lon, kind: "accident", drop: tone(x), label: "Accident, " + short(x.place, 26),
     cls: (x.priority === "high" ? "pulse " : "") + (x.id === picked ? "picked" : ""),
     onClick: () => { picked = x.id; drawAll(state); centre(); }
   }));
@@ -375,6 +377,8 @@ function drawMap() {
     marks.push({ lat: c.lat, lon: c.lon, kind: "camera", drop: i && km(i, c) <= NEAR_KM ? "teal" : "", label: "Camera, " + short(c.name, 26), cls: i && km(i, c) <= NEAR_KM ? "" : "small" });
   const paths = [];
   if (i && OPEN.includes(i.status)) {
+    if (i.coming && i.position) marks.push({ lat: i.position.lat, lon: i.position.lon, kind: "you", cls: "big named",
+      label: "Coming by " + state.vehicles[i.coming.vehicle] + ", seen " + clock(i.position.t) });
     const post = police.map(p => [km(i, p), p]).sort((a, b) => a[0] - b[0])[0];
     if (post && post[0] <= 6) marks.push({ lat: post[1].lat, lon: post[1].lon, kind: "police", drop: "blue", label: "Police, " + short(post[1].name || "station", 24) });
     if (i.asking) {
@@ -497,7 +501,7 @@ const post = async (path, payload) => {
 };
 
 function drawHead(i) {
-  if (!changed("head", [i && [i.id, i.status, i.priority, i.sources, i.coming, i.category, i.district, i.road]])) return;
+  if (!changed("head", [i && [i.id, i.status, i.priority, i.sources, i.coming, i.position && i.position.t, i.category, i.district, i.road]])) return;
   if (!i) return $("head").replaceChildren(el("p", { className: "soft", textContent: "Choose an accident from the list." }));
   const parts = [el("h2", { className: "head", textContent: i.id + "  " + i.place }),
     el("p", { className: "row" }, status(i.status), badge(i.priority),
@@ -505,7 +509,8 @@ function drawHead(i) {
     el("p", { className: "small soft", textContent: [i.sources.map(s => SOURCE[s]).join(" + "),
       i.district && i.district + " district", i.road, "since " + clock(i.events[0].t), i.lat.toFixed(5) + ", " + i.lon.toFixed(5)].filter(Boolean).join(", ") })];
   if (i.coming && OPEN.includes(i.status)) parts.push(el("p", { className: "banner" }, el("b", { textContent: "Coming by " + state.vehicles[i.coming.vehicle] + ". " }),
-    "Tell " + (i.asking ? i.asking.name : "the hospital") + " to expect them."));
+    "Tell " + (i.asking ? i.asking.name : "the hospital") + " to expect them." +
+    (i.position ? " Live position last sent at " + clock(i.position.t) + ", shown on the live map." : "")));
   const acts = [];
   if (i.status === "alert") acts.push(BUTTON("Confirm it is real", "go", () => post("/api/confirm", { id: i.id })),
     BUTTON("False alarm", "stop", () => post("/api/reject", { id: i.id })));
@@ -530,9 +535,9 @@ function drawClaims(i) {
 
 function drawHospital(i) {
   const door = i && i.asking;
-  if (!changed("hospital", [i && i.id, i && i.status, door && [door.id, door.minutes], i && i.backup && i.backup.id, i && i.reason])) return;
+  if (!changed("hospital", [i && i.id, i && i.status, door && [door.id, door.minutes], i && i.backup && i.backup.id, i && i.reason, i && (i.refused || []).length])) return;
   if (!i || !OPEN.includes(i.status)) return $("hospital").replaceChildren();
-  if (!door) return $("hospital").replaceChildren(el("p", { textContent: i.reason || "No hospital has been asked yet." }));
+  if (!door) return $("hospital").replaceChildren(el("p", { textContent: i.reason || "No hospital has been asked yet." }), ...readiness(i));
   const parts = [board(door, i.status === "accepted" ? "Accepted by" : "Asking", minutesText(door), i.status !== "accepted"),
     el("p", { className: "small" }, i.reason),
     el("p", { className: "row" }, door.phone ? el("a", { className: "button", href: dial(door.phone), textContent: "Call " + door.phone }) :
@@ -544,7 +549,16 @@ function drawHospital(i) {
       BUTTON("They cannot", "stop", () => post("/api/reply", { id: i.id, hospital_id: door.id, accept: false, why: why.value })), why));
   }
   if (i.backup) parts.push(el("p", { className: "small soft", textContent: "Backup: " + i.backup.name + ", " + minutesText(i.backup) }));
-  $("hospital").replaceChildren(...parts);
+  $("hospital").replaceChildren(...parts, ...readiness(i));
+}
+
+/* Where each hospital asked for this accident stands: unable, waiting or accepted. */
+function readiness(i) {
+  const rows = (i.refused || []).map(r => [(hospitals.find(h => h.id === r.id) || {}).name || r.id, "Unable: " + r.why]);
+  if (i.asking) rows.push([i.asking.name, i.status === "accepted" ? "Accepted" : "Waiting for an answer"]);
+  if (!rows.length) return [];
+  return [el("table", { className: "rank" }, el("thead", {}, el("tr", {}, el("th", { textContent: "Hospital asked" }), el("th", { textContent: "Answer" }))),
+    el("tbody", {}, rows.map(([name, answer]) => el("tr", {}, el("td", { textContent: name }), el("td", { textContent: answer })))))];
 }
 
 /* What a 112 caller says, typed in for them. */
@@ -834,7 +848,7 @@ const far = centres => cover.towns.filter(([lat, lon]) => {
   let best = Infinity;
   for (const c of centres) best = Math.min(best, km({ lat, lon }, c));
   return driveMinutes(best) > state.T;
-}).length;
+});
 
 async function loadCoverage() {
   if (!state) return;
@@ -852,10 +866,13 @@ function drawCoverage() {
   const left = cover.centres.filter(c => !without.has(c.id));
   $("day").setAttribute("aria-pressed", period === "day");
   $("night").setAttribute("aria-pressed", period === "night");
-  const now = far(left), before = far(cover.centres);
+  const gone = far(left), had = far(cover.centres), now = gone.length, before = had.length;
+  const lost = gone.filter(town => !had.includes(town)).map(([, , name]) => name).sort();
   $("gapCount").replaceChildren(String(now), now > before ? el("span", { className: "delta up", textContent: (now - before) + " ↑" }) : "");
   $("gap").textContent = "of " + cover.towns.length + " towns are more than " + state.T + " minutes from a hospital counted for head injuries " +
     (period === "night" ? "at night" : "by day") + (without.size ? ", with " + without.size + " switched off (" + before + " before)" : "");
+  $("gapLost").textContent = !without.size ? "" : lost.length ? "Lose cover: " + lost.join(", ") + "." :
+    "No town loses cover: another counted hospital is close enough.";
   gapMap.setCentres(left, "cover");
   gapMap.setMarks(cover.centres.map(c => ({ lat: c.lat, lon: c.lon,
     kind: without.has(c.id) ? "closed" : c.basis === "checked" ? "hospital_checked" : "hospital_major",
@@ -992,7 +1009,7 @@ $("autocam").onchange = () => { try { localStorage.setItem("autocam", $("autocam
 (async () => {
   [{ places }, shapes, districts] = await Promise.all([api("/api/places"), api("/api/map"), api("/api/districts")]);
   const fresh = await api("/api/checked");
-  checked = Object.fromEntries(Object.entries(fresh).map(([id, date]) => [id, { checked_on: date, caps: {} }]));
+  checked = Object.fromEntries(Object.entries(fresh).map(([id, c]) => [id, { checked_on: c.on, caps: c.caps }]));
   towns = places.filter(p => p.kind === "town");
   police = places.filter(p => p.kind === "police");
   hospitals = places.filter(p => p.kind === "hospital").sort((a, b) => !a.name - !b.name || a.name.localeCompare(b.name));

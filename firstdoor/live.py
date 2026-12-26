@@ -146,9 +146,10 @@ def _along(line, fraction):
 
 class App:
     def __init__(self, root, shapes, checked, cfg, ambulances, cameras, state, lan=False,
-                 feeds=None, store=None, router=None, rng=None, clock=time.time):
+                 feeds=None, store=None, router=None, rng=None, clock=time.time, web=None):
         self.root, self.region, self.cfg, self.clock = Path(root), shapes, cfg, clock
         self.state, self.lan, self.feeds = Path(state), lan, feeds
+        self.web = Path(web) if web else None  # the built single-page app, if there is one
         self.cameras, self.ambulances = cameras, ambulances
         self.store = store or storage.Store(self.state / "roadsos.db")
         self.auth = auth.Auth(self.store, clock)
@@ -297,7 +298,9 @@ class App:
             if not token or not any(secrets.compare_digest(token.encode(), t.encode())
                                     for t in held):
                 raise Refused(403, "this is not your report")
-            return self.control.view(iid)
+            while incident.get("merged_into") in self.control.incidents:
+                incident = self.control.incidents[incident["merged_into"]]
+            return self.control.view(incident["id"])
 
     def _may(self, user, token, iid):
         """The reporter by their token, or staff by their login."""
@@ -307,7 +310,27 @@ class App:
 
     # -- reading -------------------------------------------------------------
 
+    def _web_file(self, path):
+        """The built single-page app: its own files, and the same page for each of its screens."""
+        if path.startswith("/assets/"):
+            name = path[len("/assets/"):]
+            if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", name):
+                raise Refused(404, "not found")
+            reply = _file(self.web / "assets" / name)
+            # The name carries a hash of the contents, so a browser may keep it.
+            reply.headers = {"Cache-Control": "public, max-age=31536000, immutable"}
+            return reply
+        if path in ("/sw.js", "/manifest.webmanifest", "/icon.svg"):
+            return _file(self.web / path[1:])
+        if "." in path.rsplit("/", 1)[-1]:
+            raise Refused(404, "not found")
+        return _file(self.web / "index.html")
+
     def _get(self, path, query, user, client):
+        data_path = path.startswith(("/api/", "/clips/", "/frame/", "/media/")) \
+            or path == "/timeline.csv"
+        if self.web and not data_path:
+            return self._web_file(path)
         if path in PUBLIC_PAGES:
             return _file(self.root / "app" / PUBLIC_PAGES[path])
         if path in STAFF_PAGES or path in DESK_PAGES:
@@ -325,6 +348,7 @@ class App:
                                        for d in self.region.districts],
             "/api/me": lambda: {"user": user},
             "/api/checked": self.fresh_checks,
+            "/api/overview": self.overview,
         }
         if path in public:
             return _json(200, public[path]())
@@ -413,10 +437,18 @@ class App:
         if path in ("/api/answer", "/api/details", "/api/coming", "/api/position",
                     "/api/turned_away"):
             return self._from_scene(path, payload, user, client)
-        if path in ("/api/reply", "/api/restore", "/api/check"):
+        if path in ("/api/reply", "/api/restore", "/api/check", "/api/seen"):
             self._need(user, auth.ROLES)
         if path == "/api/reply":
             return self._hospital_reply(payload, user)
+        if path == "/api/seen":
+            iid = _text(payload, "id")
+            hospital = self._own_hospital(user, _text(payload, "hospital_id"))
+            if user["role"] != "hospital":
+                self._staff_incident(user, iid)
+            self.control.seen(iid, hospital)
+            self.store.audit(user["username"], "seen", f"{iid} {hospital}")
+            return {"ok": True}
         if path == "/api/restore":
             hospital = self._own_hospital(user, _text(payload, "hospital_id"))
             control.restore(hospital)
@@ -438,6 +470,15 @@ class App:
             iid = _text(payload, "id")
             self._staff_incident(user, iid)
             done = control.decide(iid, _count(payload, "number"), _flag(payload, "confirmed"))
+        elif path == "/api/merge":
+            iid, other = _text(payload, "id"), _text(payload, "other")
+            self._staff_incident(user, iid)
+            self._staff_incident(user, other)
+            done = control.merge(iid, other)
+        elif path == "/api/assign":
+            iid = _text(payload, "id")
+            self._staff_incident(user, iid)
+            done = control.assign(iid, _text(payload, "ambulance_id"))
         elif path == "/api/camera":
             return self._camera(payload, user)
         elif path == "/api/users":
@@ -641,9 +682,13 @@ class App:
                 "simulated": True}
 
     def fresh_checks(self):
-        """hospital id -> date of its last phone check, while that check still counts."""
+        """hospital id -> when it was last phoned and what was said, while that check still counts.
+
+        Public: only the yes and no answers, never who asked or what was noted."""
         today = self.cfg.as_of
-        return {hid: c["checked_on"] for hid, c in self.store.checks().items()
+        return {hid: {"on": c["checked_on"],
+                      "caps": {k: v for k, v in c["caps"].items() if v != "unknown"}}
+                for hid, c in self.store.checks().items()
                 if (today - data.parse_date(c["checked_on"], "check")).days <= self.cfg.stale_days}
 
     def public_view(self, incident):
@@ -708,6 +753,16 @@ class App:
         rows.sort(key=lambda r: (-r["score"], r["minutes"], r["id"]))
         return rows[:limit]
 
+    def overview(self):
+        """Counts only, for the public front page."""
+        found = [i for i in self.control.all() if not i.get("merged_into")]
+        busy = {i["ambulance"]["id"] for i in found
+                if i["ambulance"] and i["status"] not in incidents.CLOSED}
+        return {"active": sum(i["status"] in incidents.OPEN for i in found),
+                "accepted": sum(i["status"] == "accepted" for i in found), "total": len(found),
+                "checked": len(self.store.checks()), "ambulances": len(self.ambulances),
+                "ambulances_free": len(self.ambulances) - len(busy)}
+
     def snapshot(self, user):
         everything = self.control.all()
         shown = [i for i in everything if self._sees(user, i)]
@@ -753,14 +808,17 @@ class App:
                     and i["status"] in ("asking", "accepted"):
                 requests.append({
                     **{k: i.get(k) for k in ("id", "status", "place", "category", "priority",
-                                             "coming", "media", "detail")},
+                                             "coming", "position", "media", "detail")},
                     "minutes": i["asking"]["minutes"], "reports": i.get("reports", []),
+                    "lat": i["lat"], "lon": i["lon"], "seen": bool(i["asking"].get("seen")),
                     "ambulance": self.ambulance_progress(i)})
         check = self.store.checks().get(hospital_id)
         return {
             "user": user,
-            "hospital": h and {"id": h.id, "name": h.name, "phone": h.phone},
+            "hospital": h and {"id": h.id, "name": h.name, "phone": h.phone,
+                               "lat": h.lat, "lon": h.lon},
             "requests": requests,
+            "history": self._desk_history(h, incidents_now) if h else [],
             "waiting": [{"id": a, "name": hospitals[a].name} for a in asked
                         if a != hospital_id and user["role"] != "hospital"],
             "refused": [u["reason"] for u in self.control.updates
@@ -769,6 +827,24 @@ class App:
             "checked_on": check["checked_on"] if check else "",
             "reasons": incidents.REFUSALS, "vehicles": incidents.VEHICLES,
         }
+
+    def _desk_history(self, hospital, found):
+        """Every request this hospital was sent and how it ended, newest first."""
+        def when(incident, what):
+            return next((e["t"] for e in reversed(incident["events"]) if e["what"] == what
+                         and e["note"].startswith(hospital.name)), incident["events"][-1]["t"])
+
+        rows = []
+        for i in found:
+            row = {"id": i["id"], "place": i["place"], "category": i.get("category"), "why": ""}
+            rows += [{**row, "outcome": "refused", "why": r["why"], "t": when(i, "cannot_take")}
+                     for r in i.get("refused", []) if r["id"] == hospital.id]
+            rows += [{**row, "outcome": "turned_away", "why": c["reason"], "t": c["t"]}
+                     for c in i.get("turned_away", []) if c["hospital_id"] == hospital.id]
+            door = i.get("asking")
+            if door and door["id"] == hospital.id and i["status"] in ("accepted", "arrived"):
+                rows.append({**row, "outcome": i["status"], "t": when(i, i["status"])})
+        return sorted(rows, key=lambda r: r["t"], reverse=True)[:50]
 
     def hospital_checks(self, user):
         latest = self.store.checks()
@@ -803,7 +879,8 @@ class App:
         return {"period": period, "centres": centres, "towns": self.towns}
 
     def analysis(self, user):
-        shown = [i for i in self.control.all() if self._sees(user, i)]
+        shown = [i for i in self.control.all()
+                 if self._sees(user, i) and not i.get("merged_into")]
         answers = self.store.drill_answers()
         points = [{"lat": i["lat"], "lon": i["lon"], "t": i["events"][0]["t"],
                    "road": i.get("road", "")} for i in shown if i["status"] != "rejected"]
@@ -817,7 +894,27 @@ class App:
             "drill": {"n": len(answers), "correct": sum(a["correct"] for a in answers),
                       "phone_checked": sum(1 for a in answers if a["basis"] == "phone")},
             "checked": len(self.store.checks()),
+            "series": self._series(user, shown),
         }
+
+    def _series(self, user, shown):
+        """Recorded incidents and SYNTHETIC practice rows, each marked as what it is."""
+        rows = []
+        for i in shown:
+            if i["status"] == "rejected":
+                continue
+            start = i["events"][0]["t"]
+            row = {"t": start, "lat": i["lat"], "lon": i["lon"], "district": i.get("district", ""),
+                   "priority": i.get("priority", ""), "source": i["source"], "synthetic": False}
+            for key, what in (("accept_s", "accepted"), ("arrive_s", "arrived")):
+                done = next((e["t"] for e in i["events"] if e["what"] == what), None)
+                if done is not None:
+                    row[key] = round(done - start)
+            rows.append(row)
+        rows += [{"t": p["t"], "lat": p["lat"], "lon": p["lon"], "district": p.get("district", ""),
+                  "priority": "", "source": "", "synthetic": True} for p in self.practice
+                 if user["role"] != "district" or p.get("district") == user["district"]]
+        return rows
 
     # -- practice history, SYNTHETIC -----------------------------------------
 
@@ -832,6 +929,9 @@ class App:
         if action == "load":
             self.practice = analytics.practice_history(self.towns, 120, random.Random(7),
                                                        self.clock())
+            for row in self.practice:
+                row["district"] = region.district_of(self.region.districts, row["lat"],
+                                                     row["lon"])
         elif action == "clear":
             self.practice = []
         else:
@@ -896,7 +996,8 @@ def serve(app, host, port):
                 self.send_header(name, value)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(content)))
-            self.send_header("Cache-Control", "no-store")
+            if "Cache-Control" not in extra:
+                self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()

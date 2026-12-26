@@ -123,7 +123,7 @@ npx vercel@latest deploy --prod --cwd out/vercel
 
 It is at <https://tn-roadsos.vercel.app>. Every screen there says that no ambulance will come. A push to GitHub does not update it (`vercel.json` turns that off, because the repository root is not what runs there): use the three commands above.
 
-**It shows the public screens only.** Vercel runs several copies of the server when requests arrive together, each with its own temporary database, so a report made on one is unknown to the next. SOS still answers with a hospital, and the phone keeps that answer, but the control room and hospital desk cannot work there: show those from a laptop. Nobody can sign in unless the project is given a `ROADSOS_CONTROL_PASSWORD` environment variable. There is no camera analysis, and an upload over 4.5 MB is refused.
+**Made for the public screens.** Vercel runs several copies of the server when requests arrive together, each with its own temporary database, so a report made on one is unknown to the next. SOS still answers with a hospital, and the phone keeps that answer, and the control room and hospital desk may not show it: show that flow from a laptop. Staff can sign in with the demo accounts `deploy/bundle.py` copies from `out/demo` (password hashes only, never in git), or with a `ROADSOS_CONTROL_PASSWORD` environment variable on the project. There is no camera analysis, and an upload over 4.5 MB is refused.
 
 ```powershell
 python -m unittest
@@ -186,7 +186,7 @@ Cost: the software is free and runs on one ordinary laptop. A real service would
 
 ### Software tests
 
-`python -m unittest`: 297 tests on made-up cases with known answers, covering the hospital rule, merging, priority, turned-away and re-routing, logins and what each role may see, the report parser, offline behaviour on the server side, the map data, the detector's logic and its counts, and the ZIP leak check. Four need the detector libraries and are skipped without them. They show the code does what we wrote down. They do **not** show the rule is medically right or that the detector finds real crashes.
+`python -m unittest`: 300 tests on made-up cases with known answers, covering the hospital rule, merging, priority, turned-away and re-routing, logins and what each role may see, the report parser, offline behaviour on the server side, the map data, the detector's logic and its counts, and the ZIP leak check. Four need the detector libraries and are skipped without them. They show the code does what we wrote down. They do **not** show the rule is medically right or that the detector finds real crashes.
 
 ### Tried in a desktop browser, 26 December 2026
 

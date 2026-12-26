@@ -7,9 +7,51 @@ The host may run several copies at once, and each has its own database. Nothing 
 shares them, so a public copy is a showcase of the public screens, not a working service.
 """
 import asyncio
+import base64
+import hashlib
+import hmac
+import time
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from firstdoor import live
+from firstdoor import auth, live
+
+
+class SharedAuth(auth.Auth):
+    """Sessions that every copy can read: signed, not remembered. Signing out clears the
+    browser's cookie; a cookie copied before that stays good until it expires."""
+
+    def __init__(self, store, secret, clock=time.time):
+        super().__init__(store, clock)
+        self.secret = secret
+
+    def _sign(self, text):
+        return hmac.new(self.secret, text.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    def login(self, username, password, client):
+        self.sessions.pop(super().login(username, password, client), None)  # password and lock
+        name = base64.urlsafe_b64encode(username.encode("utf-8")).decode().rstrip("=")
+        text = f"{name}.{int(self.clock()) + auth.SESSION_SECONDS}"
+        return f"{text}.{self._sign(text)}"
+
+    def session(self, token):
+        try:
+            name, until, signature = token.split(".")
+            if not hmac.compare_digest(signature.encode("utf-8"), self._sign(f"{name}.{until}").encode()):
+                return None
+            if int(until) < self.clock():
+                return None
+            user = self.store.user(base64.urlsafe_b64decode(name + "=" * (-len(name) % 4)).decode("utf-8"))
+        except ValueError:
+            return None
+        return {k: user[k] for k in ("username", "role", "district", "hospital_id")} if user else None
+
+
+def use_demo_logins(app, demo):
+    """The laptop demo's accounts, as salted hashes, for every copy of a public demo."""
+    for name, role, district, hospital_id, salt, digest in demo["users"]:
+        if not app.store.user(name):
+            app.store.add_user(name, role, district, hospital_id, bytes.fromhex(salt), bytes.fromhex(digest))
+    app.auth = SharedAuth(app.store, bytes.fromhex(demo["secret"]), app.auth.clock)
 
 
 def original_target(target):

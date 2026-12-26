@@ -2,9 +2,10 @@ import { Activity, Ambulance, Building2, CircleAlert, Clock, ListChecks, Siren, 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Badge, buttonClass, Card, Empty, Item, Stagger, Stat } from "../../components/common/ui";
+import { Badge, buttonClass, Card, Empty, Stat } from "../../components/common/ui";
 import { fleetPins, incidentPins } from "../../components/maps/ops";
 import { RoadMap } from "../../components/maps/RoadMap";
+import { ArrangeButton, ArrangeGrid, useArrange, type Tile } from "../../components/motion/Arrange";
 import { useControl } from "../../context/control";
 import { usePoll } from "../../hooks";
 import { staffApi } from "../../services/api";
@@ -22,19 +23,24 @@ export default function Overview() {
   const dispatched = state.ambulances.filter(a => a.busy).length;
   const activity = all.flatMap(i => i.events.map(e => ({ ...e, id: i.id, place: i.place }))).sort((a, b) => b.t - a.t).slice(0, 9);
   const accept = analytics?.metrics.to_accept, arrive = analytics?.metrics.to_arrive;
+  const tilesState = useArrange("control");
+  const tiles: Tile[] = [
+    { id: "all", node: <Stat label="Incidents recorded" value={all.length} icon={<ListChecks size={18} />} onClick={() => go("/control/incidents?show=all")} /> },
+    { id: "active", node: <Stat label="Active now" value={active.length} tone="accent" icon={<Activity size={18} />} onClick={() => go("/control/incidents")} /> },
+    { id: "waiting", node: <Stat label="Need a person" value={waiting.length} tone="danger" icon={<CircleAlert size={18} />} onClick={() => go("/control/incidents?show=check")} /> },
+    { id: "out", node: <Stat label="Ambulances out" value={dispatched} tone="warn" icon={<Ambulance size={18} />} sub={`of ${state.ambulances.length} simulated`} onClick={() => go("/control/map")} /> },
+    { id: "accepted", node: <Stat label="Hospitals accepted" value={count("accepted")} tone="good" icon={<Building2 size={18} />} sub={`${count("asking")} asked, ${count("no_hospital")} without one`} onClick={() => go("/control/hospitals")} /> },
+    { id: "time", node: <Stat label="Time to acceptance" value={duration(accept?.seconds)} icon={<Clock size={18} />}
+      sub={accept?.n ? `median of ${accept.n} case${accept.n > 1 ? "s" : ""}${arrive?.seconds ? ` · arrival ${duration(arrive.seconds)}` : ""}` : "no accepted case yet"} onClick={() => go("/control/analytics")} /> },
+  ];
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold">Overview</h1>
-      <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-        <Item><Stat label="Incidents recorded" value={all.length} icon={<ListChecks size={18} />} onClick={() => go("/control/incidents?show=all")} /></Item>
-        <Item><Stat label="Active now" value={active.length} tone="accent" icon={<Activity size={18} />} onClick={() => go("/control/incidents")} /></Item>
-        <Item><Stat label="Need a person" value={waiting.length} tone="danger" icon={<CircleAlert size={18} />} onClick={() => go("/control/incidents?show=check")} /></Item>
-        <Item><Stat label="Ambulances out" value={dispatched} tone="warn" icon={<Ambulance size={18} />} sub={`of ${state.ambulances.length} simulated`} onClick={() => go("/control/map")} /></Item>
-        <Item><Stat label="Hospitals accepted" value={count("accepted")} tone="good" icon={<Building2 size={18} />} sub={`${count("asking")} asked, ${count("no_hospital")} without one`} onClick={() => go("/control/hospitals")} /></Item>
-        <Item><Stat label="Time to acceptance" value={duration(accept?.seconds)} icon={<Clock size={18} />}
-          sub={accept?.n ? `median of ${accept.n} case${accept.n > 1 ? "s" : ""}${arrive?.seconds ? ` · arrival ${duration(arrive.seconds)}` : ""}` : "no accepted case yet"} onClick={() => go("/control/analytics")} /></Item>
-      </Stagger>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">Overview</h1>
+        <ArrangeButton state={tilesState} />
+      </div>
+      <ArrangeGrid tiles={tiles} state={tilesState} className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6 [&_[data-tile]>div>div]:h-full" />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Card className="overflow-hidden">

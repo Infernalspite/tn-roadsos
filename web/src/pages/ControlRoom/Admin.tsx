@@ -47,7 +47,7 @@ function Panel() {
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-extrabold">Admin</h1>
-      <div className="grid items-start gap-5 xl:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[22rem_minmax(0,1fr)]">
         <Card className="p-5">
           <h2 className="mb-3 flex items-center gap-2 font-bold"><UserPlus size={18} />New login</h2>
           <form onSubmit={create} className="space-y-3">

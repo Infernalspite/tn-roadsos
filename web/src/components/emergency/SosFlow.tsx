@@ -8,6 +8,7 @@ import { usePrefs, useUi } from "../../context/store";
 import { useLocate, useT } from "../../hooks";
 import { sendReport, type Sent } from "../../services/reporting";
 import { mapLink, sms } from "../../utils/geo";
+import { DemoNotice } from "../common/DemoNotice";
 import { Modal } from "../common/Modal";
 import { Button, buttonClass } from "../common/ui";
 import { CallButtons } from "./parts";
@@ -20,6 +21,7 @@ export function SosFlow() {
   const t = useT();
   return (
     <Modal open={open} onClose={close} title={t("confirm_title")}>
+      <DemoNotice className="mb-4 rounded-2xl" />
       <Steps />
     </Modal>
   );

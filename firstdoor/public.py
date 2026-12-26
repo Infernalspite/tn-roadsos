@@ -130,7 +130,7 @@ def _secrets(hospitals):
 def check_leaks(folder, hospitals):
     """Stop if a real name, phone, landmark or OSM id is in anything about to be shared."""
     folder, (everywhere, in_outputs) = Path(folder), _secrets(hospitals)
-    code = ("firstdoor/", "tests/", "app/", "web/", "strings/", "data/sample/")
+    code = ("firstdoor/", "tests/", "app/", "web/", "deploy/", "strings/", "data/sample/")
     hits = []
     for path in sorted(folder.rglob("*")):
         name = path.relative_to(folder).as_posix()
@@ -161,7 +161,7 @@ def make_zip(root, folder, target, pdf=True):
             if (root / name).exists():
                 shutil.copy2(root / name, stage / name)
         skip = shutil.ignore_patterns("__pycache__", "*.pyc", "~$*", "node_modules", "*.tsbuildinfo")
-        for name in ("firstdoor", "app", "web", "strings", "tests", "docs", "submission",
+        for name in ("firstdoor", "app", "web", "deploy", "strings", "tests", "docs", "submission",
                      "data/sample", "data/tamilnadu"):
             if (root / name).is_dir():
                 shutil.copytree(root / name, stage / name, ignore=skip)

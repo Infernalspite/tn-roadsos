@@ -2,6 +2,8 @@
 import { MotionConfig } from "framer-motion";
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { DemoNotice } from "./components/common/DemoNotice";
+import { SearchDialog } from "./components/common/SearchDialog";
 import { buttonClass, Skeleton } from "./components/common/ui";
 import { PlacePicker } from "./components/emergency/PlacePicker";
 import { SosFlow } from "./components/emergency/SosFlow";
@@ -51,8 +53,8 @@ function Globals() {
   }, [load]);
   useEffect(() => { void publicApi.me().then(r => setUser(r.user)).catch(() => setUser(null)); }, [setUser]);
   // Moving to another screen closes anything floating over the last one.
-  useEffect(() => { useUi.getState().setPlacePicker(false); }, [pathname]);
-  return <><SosFlow /><PlacePicker /><Toaster /></>;
+  useEffect(() => { useUi.getState().setPlacePicker(false); useUi.getState().setSearch(false); }, [pathname]);
+  return <><SosFlow /><PlacePicker /><SearchDialog /><Toaster /></>;
 }
 
 const NotFound = () => (
@@ -72,6 +74,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
+        <DemoNotice />
         <Suspense fallback={<div className="space-y-4 p-6"><Skeleton className="h-16" /><Skeleton className="h-80" /></div>}>
           <Routes>
             <Route path="/" element={<Landing />} />

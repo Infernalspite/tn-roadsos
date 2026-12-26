@@ -959,6 +959,28 @@ def _part(wanted, content):
                                          "Accept-Ranges": "bytes"}
 
 
+def too_big(target, length):
+    return not 0 <= length <= (MAX_MEDIA if target.startswith("/api/media/") else MAX_BODY)
+
+
+def respond(app, method, target, headers, body):
+    """(status, header pairs, content) as they go out, whatever server is carrying them."""
+    status, kind, content = reply = app.handle(method, target, headers, body)
+    extra = dict(reply.headers)
+    if status == 200 and kind.startswith(("video/", "audio/")):
+        status, content, ranged = _part(headers.get("range"), content)
+        extra.update(ranged)
+    elif (len(content) > 2000 and kind.startswith(("application/json", "text/"))
+          and "gzip" in headers.get("accept-encoding", "")):
+        content = gzip.compress(content, 5)
+        extra["Content-Encoding"] = "gzip"
+    pairs = [*extra.items(), ("Content-Type", kind), ("Content-Length", str(len(content)))]
+    if "Cache-Control" not in extra:
+        pairs.append(("Cache-Control", "no-store"))
+    pairs += [("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer")]
+    return status, pairs, content
+
+
 def serve(app, host, port):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -969,8 +991,7 @@ def serve(app, host, port):
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 length = -1
-            limit = MAX_MEDIA if self.path.startswith("/api/media/") else MAX_BODY
-            if not 0 <= length <= limit:
+            if too_big(self.path, length):
                 # Read what was sent (within reason) so the reply is not lost to a reset.
                 if 0 < length <= 1_000_000:
                     self.rfile.read(length)
@@ -981,25 +1002,10 @@ def serve(app, host, port):
         def _answer(self, method, body):
             headers = {k.lower(): v for k, v in self.headers.items()}
             headers["x-client"] = self.client_address[0]  # never taken from the sender
-            reply = app.handle(method, self.path, headers, body)
-            status, kind, content = reply
-            extra = dict(reply.headers)
-            if status == 200 and kind.startswith(("video/", "audio/")):
-                status, content, ranged = _part(headers.get("range"), content)
-                extra.update(ranged)
-            elif (len(content) > 2000 and kind.startswith(("application/json", "text/"))
-                  and "gzip" in headers.get("accept-encoding", "")):
-                content = gzip.compress(content, 5)
-                extra["Content-Encoding"] = "gzip"
+            status, pairs, content = respond(app, method, self.path, headers, body)
             self.send_response(status)
-            for name, value in extra.items():
+            for name, value in pairs:
                 self.send_header(name, value)
-            self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(content)))
-            if "Cache-Control" not in extra:
-                self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             self.wfile.write(content)
 

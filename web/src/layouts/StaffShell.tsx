@@ -32,11 +32,11 @@ export function StaffShell({ sub, nav, status, children }: { sub: string; nav: N
   );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-1 border-r border-line bg-surface p-4 lg:flex">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <aside className="panel sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-1.5rem)] flex-col gap-1 rounded-[32px] p-4 shadow-float lg:flex">
         <div className="mb-5 px-1.5"><Logo to="/" sub={sub} /></div>
         <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto">{nav.map(item => link(item, true))}</nav>
-        <div className="mt-auto rounded-2xl bg-raised p-3">
+        <div className="mt-auto rounded-[22px] bg-raised p-3">
           <p className="truncate text-sm font-bold">{user?.username}</p>
           <p className="truncate text-xs capitalize text-muted">{user?.role}{user?.district && ` · ${user.district}`}</p>
           <button type="button" onClick={out} className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-muted hover:text-danger"><LogOut size={15} />Sign out</button>
@@ -44,16 +44,18 @@ export function StaffShell({ sub, nav, status, children }: { sub: string; nav: N
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-[1000] border-b border-line bg-bg/85 backdrop-blur-xl">
+        <header className="sticky top-0 z-[1000] px-3 pt-3">
+          <div className="rounded-[30px] border border-line bg-surface/90 shadow-soft backdrop-blur-xl">
           <div className="flex h-16 items-center gap-3 px-4 lg:px-6">
             <div className="lg:hidden"><Logo compact sub={sub} /></div>
             <div className="min-w-0 flex-1">{status}</div>
             <SoundToggle /><NoticeBell /><ThemeToggle />
             <button type="button" onClick={out} aria-label="Sign out" className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted hover:text-danger lg:hidden"><LogOut size={18} /></button>
           </div>
-          <nav aria-label="Sections" className="flex gap-1 overflow-x-auto px-3 pb-2 [scrollbar-width:none] lg:hidden">{nav.map(item => link(item, false))}</nav>
+          <nav aria-label="Sections" className="flex gap-1 overflow-x-auto px-3 pb-2 no-bar lg:hidden">{nav.map(item => link(item, false))}</nav>
+          </div>
         </header>
-        <main className="p-4 lg:p-6">
+        <main className="p-3 pt-4 lg:p-4 lg:pt-4">
           {children ?? (
             <AnimatePresence mode="wait" initial={false}><Page key={key}>{outlet}</Page></AnimatePresence>
           )}

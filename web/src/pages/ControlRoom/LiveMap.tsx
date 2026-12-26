@@ -49,7 +49,7 @@ export default function LiveMap() {
   ];
 
   return (
-    <div className="relative -m-4 h-[calc(100dvh-7.5rem)] min-h-[30rem] lg:-m-6 lg:h-[calc(100dvh-4rem)]">
+    <div className="relative h-[calc(100dvh-9.5rem)] min-h-[30rem] overflow-hidden rounded-[28px] border border-line shadow-soft lg:h-[calc(100dvh-7rem)]">
       <RoadMap pins={pins} lines={extras.lines} focus={incident} focusZoom={12.5} onView={(zoom, bounds) => setView({ zoom, bounds })}
         onClick={calling ? (lat, lon) => setSpot({ lat, lon }) : undefined} className={cx(calling && "[&_.leaflet-container]:!cursor-crosshair")} />
 

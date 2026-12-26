@@ -33,17 +33,17 @@ export default function Login() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-      <aside className="relative hidden overflow-hidden bg-[#070d1f] text-white lg:flex lg:flex-col lg:justify-between lg:p-10">
+      <aside className="relative hidden overflow-hidden panel m-3 rounded-[32px] lg:flex lg:flex-col lg:justify-between lg:p-10">
         <NetworkBackground className="absolute inset-0 m-auto h-[92%] opacity-70" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#070d1f] via-transparent to-[#070d1f]/60" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-t from-panel via-transparent to-panel/60" aria-hidden />
         <Link to="/" className="relative flex items-center gap-3"><img src="/icon.svg" alt="" className="size-10" /><span className="font-display text-lg font-extrabold">TN RoadSOS</span></Link>
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }} className="relative">
           <p className="max-w-md font-display text-4xl font-extrabold leading-tight">{t("tagline")}</p>
-          <p className="mt-3 max-w-md text-white/70">{t("hero_sub")}</p>
+          <p className="mt-3 max-w-md text-muted">{t("hero_sub")}</p>
         </motion.div>
       </aside>
 
-      <main className="flex flex-col px-5 py-5 sm:px-10">
+      <main className="flex min-w-0 flex-col px-5 py-5 [overflow-wrap:anywhere] sm:px-10">
         <div className="flex items-center gap-2">
           <div className="lg:hidden"><Logo /></div>
           <div className="ml-auto flex gap-2"><LangToggle /><ThemeToggle /></div>

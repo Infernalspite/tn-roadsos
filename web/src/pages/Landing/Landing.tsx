@@ -1,25 +1,63 @@
-/* The public front door. SOS first; everything else explains itself underneath. */
+/* The public front door, as a board of rounded cards. SOS first; everything else explains itself underneath. */
 import { motion } from "framer-motion";
-import { ArrowRight, Building2, Cross, Flame, LocateFixed, Phone, Radio, Shield, Siren, UserRound } from "lucide-react";
+import { ArrowRight, Bot, Building2, ClipboardPlus, Cross, Flame, LocateFixed, Phone, Radio, Shield, Siren, Truck, UserRound } from "lucide-react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { LangToggle, Logo, ThemeToggle } from "../../components/common/controls";
 import { NetworkBackground } from "../../components/common/NetworkBackground";
 import { Button, buttonClass, Card, cx, DemoTag, Item, Stagger } from "../../components/common/ui";
-import { SosButton } from "../../components/emergency/parts";
+import { CallButtons, SosButton } from "../../components/emergency/parts";
+import { RoadScene } from "../../components/landing/RoadScene";
+import { Steps } from "../../components/landing/Steps";
+import { Floating } from "../../components/motion/Floating";
+import { PillNav, type Section } from "../../components/navigation/PillNav";
 import { useReference } from "../../context/reference";
 import { usePrefs, useUi } from "../../context/store";
 import { useCountUp, useLocate, usePoll, useT, useTitle } from "../../hooks";
 import { publicApi } from "../../services/api";
+import type { PlaceKind } from "../../services/types";
 import { dial, directions, nearest } from "../../utils/geo";
+
+const KINDS = [["hospital", Cross, "text-accent bg-accent/10"], ["police", Shield, "text-cyan bg-cyan/12"], ["fire", Flame, "text-warn bg-warn/12"]] as const;
 
 function Figure({ value, label, tone }: { value: number | undefined; label: string; tone?: string }) {
   const counted = useCountUp(value ?? 0);
   return (
-    <div className="px-1">
-      <p className={cx("font-display text-3xl font-extrabold tabular-nums sm:text-4xl", tone)}>{value === undefined ? "–" : counted.toLocaleString("en-IN")}</p>
-      <p className="mt-1 text-[13px] text-muted">{label}</p>
+    <div className="rounded-[20px] bg-surface px-4 py-3">
+      <p className={cx("font-display text-3xl font-extrabold tabular-nums", tone)}>{value === undefined ? "–" : counted.toLocaleString("en-IN")}</p>
+      <p className="text-[12px] text-muted">{label}</p>
     </div>
   );
+}
+
+/* The cards that float over the drawing. Each shows something real: the nearest place, or the ambulance number. */
+function Sticker({ kind }: { kind: PlaceKind | "call" }) {
+  const t = useT();
+  const places = useReference(s => s.places);
+  const spot = usePrefs(s => s.spot), lang = usePrefs(s => s.lang);
+  const pickPlace = useUi(s => s.setPlacePicker);
+  const shell = "flex w-48 items-center gap-2.5 rounded-[20px] border border-line bg-surface p-2.5 text-ink shadow-float";
+
+  if (kind === "call") return (
+    <a href="tel:108" draggable={false} className={shell}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-danger text-white"><Phone size={18} /></span>
+      <span className="min-w-0"><b className="block text-sm">{t("call_108")}</b><span className="block text-[11px] text-muted">{t("find_ambulance")}</span></span>
+    </a>
+  );
+
+  const [, Icon, tone] = KINDS.find(k => k[0] === kind)!;
+  const place = spot ? nearest(places, spot, kind, 1)[0] : undefined;
+  const body = (
+    <>
+      <span className={cx("grid size-10 shrink-0 place-items-center rounded-2xl", tone)}><Icon size={18} /></span>
+      <span className="min-w-0 text-left">
+        <b className="block truncate text-sm">{place ? (lang === "ta" && place.ta) || place.name || t("one_" + kind) : t("find_" + kind)}</b>
+        <span className="block truncate text-[11px] text-muted">{place ? t("km", { n: place.km.toFixed(1) }) : t("set_location")}</span>
+      </span>
+    </>
+  );
+  return place
+    ? <Link to={"/app/nearby?kind=" + kind} draggable={false} className={shell}>{body}</Link>
+    : <button type="button" onClick={() => pickPlace(true)} className={shell}>{body}</button>;
 }
 
 function NearbyStrip() {
@@ -28,7 +66,6 @@ function NearbyStrip() {
   const spot = usePrefs(s => s.spot), lang = usePrefs(s => s.lang);
   const pickPlace = useUi(s => s.setPlacePicker);
   const { locate, state } = useLocate();
-  const kinds = [["hospital", Cross, "text-accent bg-accent/10"], ["police", Shield, "text-[#6d55d9] bg-[#6d55d9]/12"], ["fire", Flame, "text-warn bg-warn/12"]] as const;
 
   if (!spot) return (
     <Card className="flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center">
@@ -41,8 +78,8 @@ function NearbyStrip() {
   );
 
   return (
-    <Stagger key={spot.lat + "," + spot.lon} className="grid gap-3 md:grid-cols-3">
-      {kinds.map(([kind, Icon, tone]) => {
+    <Stagger key={spot.lat + "," + spot.lon} className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {KINDS.map(([kind, Icon, tone]) => {
         const place = nearest(places, spot, kind, 1)[0];
         if (!place) return null;
         return (
@@ -74,86 +111,106 @@ export default function Landing() {
   const places = useReference(s => s.places), checked = useReference(s => s.checked);
   const { data: live } = usePoll(publicApi.overview, 15000);
   const count = (kind: string) => (places.length ? places.filter(p => p.kind === kind).length : undefined);
-  const steps = [1, 2, 3, 4];
+  const hero = useRef<HTMLDivElement>(null);
+  const sections: Section[] = [
+    { to: "/app", label: t("open_app"), sub: t("nav_open_sub"), end: true },
+    { to: "/app/nearby", label: t("nearby"), sub: t("nav_nearby_sub") },
+    { to: "/app/reports", label: t("my_reports"), sub: t("nav_reports_sub") },
+    { to: "/login", label: t("sign_in"), sub: t("nav_staff") },
+  ];
+  const bubbles = [["/app/report", ClipboardPlus, t("report"), "bg-danger text-white"], ["/app/nearby?kind=hospital", Cross, t("find_hospital"), "bg-accent text-accent-ink"],
+    ["/app/assistant", Bot, t("assistant"), "bg-cyan text-white"], ["/app/nearby?kind=repair", Truck, t("find_rescue"), "bg-mint text-[#173b57]"]] as const;
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-[1000] border-b border-line/70 bg-bg/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-          <Logo compact />
-          <div className="ml-auto flex items-center gap-2">
-            <LangToggle /><ThemeToggle />
-            <Link to="/login" className={buttonClass("dark", "md")}>{t("sign_in")}</Link>
-          </div>
-        </div>
-      </header>
+      <PillNav sections={sections} />
 
-      <section className="relative overflow-hidden">
-        <NetworkBackground className="absolute right-[-6%] top-2 h-[96%] opacity-40 max-lg:right-[-30%] max-lg:opacity-20" />
-        <div className="drift pointer-events-none absolute -left-40 top-0 size-[30rem] rounded-full bg-accent/10 blur-3xl" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pb-20 lg:pt-16">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="max-lg:text-center">
-            <h1 className="font-display text-[clamp(2rem,4.3vw,3.25rem)] font-extrabold leading-[1.1] tracking-tight [text-wrap:balance] [&>span]:[text-wrap:balance]">
-              <span className="block">{t("hero_1")}</span>
-              <span className="block">{t("hero_2")}</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted max-lg:mx-auto">{t("hero_sub")}</p>
-            <div className="mt-7 flex flex-wrap gap-3 max-lg:justify-center">
-              <Link to="/app" className={buttonClass("primary", "lg")}>{t("open_app")}<ArrowRight size={19} /></Link>
-              <a href="tel:108" className={buttonClass("outline-danger", "lg")}><Phone size={18} />{t("call_108")}</a>
-              <a href="tel:112" className={buttonClass("outline-danger", "lg")}><Phone size={18} />{t("call_112")}</a>
+      <div className="mx-auto max-w-6xl space-y-4 px-3 pb-12 pt-4">
+        {/* the board: drawing, SOS, and what this is */}
+        <motion.section initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-[36px] bg-hl p-3 dark:bg-surface sm:p-4">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+            <div ref={hero} className="panel relative flex flex-col overflow-hidden rounded-[28px]">
+              <NetworkBackground className="absolute right-[-8%] top-0 h-[70%] opacity-50 max-sm:opacity-25" />
+              <div className="relative p-6 sm:p-8">
+                <h1 className="hero-title max-w-xl font-display text-[clamp(1.6rem,3.6vw,2.9rem)] font-extrabold leading-[1.1] tracking-tight [text-wrap:balance]">
+                  <span className="block">{t("hero_1")}</span><span className="block">{t("hero_2")}</span>
+                </h1>
+                <p className="mt-4 max-w-md text-muted">{t("hero_sub")}</p>
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  <Link to="/app" className={buttonClass("primary", "md")}>{t("open_app")}<ArrowRight size={17} /></Link>
+                  <Link to="/app/nearby?kind=hospital" className={buttonClass("outline", "md")}><Cross size={16} />{t("find_hospital")}</Link>
+                </div>
+              </div>
+              <div className="relative mt-auto">
+                <div className="relative z-10 flex flex-wrap items-center gap-3 px-5 pb-3 sm:px-8">
+                  <Floating frame={hero} delay={0.3} tilt={-3}><Sticker kind="hospital" /></Floating>
+                  <Floating frame={hero} delay={0.45} tilt={2}><Sticker kind="call" /></Floating>
+                  <Floating frame={hero} delay={0.6} tilt={-1.5} className="max-sm:hidden"><Sticker kind="police" /></Floating>
+                </div>
+                <p className="px-6 text-[11px] text-muted sm:px-8">{t("drag_hint")} · {t("illustration")}</p>
+                <RoadScene className="block h-36 w-full" />
+              </div>
             </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15, duration: 0.5 }} className="flex justify-center max-lg:order-first">
-            <SosButton onPress={openSos} size={224} />
-          </motion.div>
-        </div>
-      </section>
 
-      <div className="mx-auto max-w-6xl space-y-14 px-4 pb-16">
+            <div className="flex flex-col items-center justify-center rounded-[28px] bg-surface px-4 py-6 shadow-soft max-lg:order-first dark:bg-bg">
+              <p className="text-center font-display text-lg font-extrabold">{t("sos_open")}</p>
+              <SosButton onPress={openSos} size={204} />
+              <CallButtons className="w-full max-w-xs" />
+            </div>
+          </div>
+
+          <div className="grid items-center gap-5 px-2 pb-2 pt-5 md:grid-cols-[auto_minmax(0,1fr)] md:gap-8">
+            <ul className="flex justify-center gap-3 sm:gap-4">
+              {bubbles.map(([to, Icon, label, tone], i) => (
+                <motion.li key={to} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", delay: 0.25 + i * 0.08 }}
+                  whileHover={{ y: -6 }} whileTap={{ scale: 0.92 }}>
+                  <Link to={to} className="flex w-[4.5rem] flex-col items-center gap-1.5 text-center sm:w-20">
+                    <span className={cx("grid size-16 place-items-center rounded-full border-4 border-surface shadow-soft sm:size-[4.5rem]", tone)}><Icon size={24} /></span>
+                    <span className="text-[11px] font-semibold leading-tight">{label}</span>
+                  </Link>
+                </motion.li>
+              ))}
+            </ul>
+            <div className="max-md:text-center">
+              <h2 className="text-xl font-extrabold text-accent">{t("about_title")}</h2>
+              <p className="mt-1 text-sm">{t("about_body")}</p>
+            </div>
+          </div>
+        </motion.section>
+
         <section>
-          <h2 className="mb-3 text-xl font-bold">{t("nearest_help")}{spot?.name && <span className="font-medium text-muted"> · {t("near", { name: spot.name })}</span>}</h2>
+          <h2 className="mb-2.5 px-2 pt-2 text-lg font-bold">{t("nearest_help")}{spot?.name && <span className="font-medium text-muted"> · {t("near", { name: spot.name })}</span>}</h2>
           <NearbyStrip />
         </section>
 
-        <section>
-          <h2 className="mb-6 text-2xl font-extrabold sm:text-3xl">{t("how_title")}</h2>
-          <ol className="relative grid gap-6 md:grid-cols-4">
-            <span aria-hidden className="absolute left-6 top-6 hidden h-px w-[calc(75%+2rem)] bg-line md:block" />
-            {steps.map(n => (
-              <motion.li key={n} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ delay: n * 0.08 }}
-                className="relative flex gap-4 md:block">
-                <span className={cx("relative grid size-12 shrink-0 place-items-center rounded-full border-4 border-bg font-display text-lg font-extrabold", n === 1 ? "bg-danger text-white" : "bg-ink text-bg")}>{n}</span>
-                <div className="md:mt-3">
-                  <h3 className="font-bold">{t("how_" + n)}</h3>
-                  <p className="mt-1 text-sm text-muted">{t("how_" + n + "b")}</p>
-                </div>
-              </motion.li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="rounded-[28px] border border-line bg-surface p-6 shadow-soft sm:p-8">
-          <div className="mb-6 flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-bold">{t("live_title")}</h2>
-            <DemoTag>{t("simulated")}</DemoTag>
-          </div>
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
-            <Figure value={live?.active} label={t("live_active")} tone={live?.active ? "text-danger" : ""} />
-            <Figure value={live?.accepted} label={t("live_accepted")} />
-            <Figure value={count("hospital")} label={t("live_hospitals")} />
-            <Figure value={count("police")} label={t("live_police")} />
-            <Figure value={places.length ? Object.keys(checked).length : undefined} label={t("live_checked")} />
-          </div>
-          <p className="mt-6 text-[13px] text-muted">{t("live_note")}</p>
-        </section>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Steps />
+          <section className="panel flex flex-col rounded-[28px] p-5 sm:p-7">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-extrabold">{t("live_title")}</h2>
+              <DemoTag>{t("simulated")}</DemoTag>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <Figure value={live?.active} label={t("live_active")} tone={live?.active ? "text-danger" : ""} />
+              <Figure value={live?.accepted} label={t("live_accepted")} />
+              <Figure value={count("hospital")} label={t("live_hospitals")} />
+              <Figure value={count("police")} label={t("live_police")} />
+            </div>
+            <p className="mt-3 text-[12px] text-muted">{t("live_checked")}: {places.length ? Object.keys(checked).length : "–"}. {t("live_note")}</p>
+            <div className="mt-auto grid grid-cols-2 gap-2.5 pt-4">
+              <Link to="/app" className={buttonClass("primary", "md", true)}>{t("open_app")}</Link>
+              <Link to="/login" className={buttonClass("outline", "md", true)}>{t("sign_in")}</Link>
+            </div>
+          </section>
+        </div>
 
         <section>
-          <h2 className="mb-4 text-xl font-bold">{t("who_are_you")}</h2>
+          <h2 className="mb-2.5 px-2 pt-2 text-lg font-bold">{t("who_are_you")}</h2>
           <div className="grid gap-4 md:grid-cols-3">
             {([["/app", UserRound, "role_citizen"], ["/login?role=control", Radio, "role_control"], ["/login?role=hospital", Building2, "role_hospital"]] as const).map(([to, Icon, key]) => (
-              <Link key={key} to={to} className="group rounded-[24px] border border-line bg-surface p-6 transition-all hover:-translate-y-1 hover:border-accent hover:shadow-float">
-                <span className="grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><Icon size={23} /></span>
+              <Link key={key} to={to} className="group rounded-[28px] border border-line bg-surface p-6 shadow-soft transition-all hover:-translate-y-1 hover:border-accent hover:shadow-float">
+                <span className="grid size-12 place-items-center rounded-full bg-hl text-accent"><Icon size={23} /></span>
                 <p className="mt-4 flex items-center gap-2 font-display text-lg font-bold">{t(key)}<ArrowRight size={18} className="text-muted transition-transform group-hover:translate-x-1" /></p>
                 <p className="text-sm text-muted">{t(key + "_b")}</p>
               </Link>

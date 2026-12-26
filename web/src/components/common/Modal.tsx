@@ -24,7 +24,7 @@ export function Modal({ open, onClose, title, children, wide, bare }:
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", key);
-    box.current?.focus();
+    if (!box.current?.contains(document.activeElement)) box.current?.focus();
     return () => { document.removeEventListener("keydown", key); document.body.style.overflow = ""; before?.focus?.(); };
   }, [open]);
 
@@ -33,7 +33,7 @@ export function Modal({ open, onClose, title, children, wide, bare }:
       {open && (
         <motion.div className="fixed inset-0 z-[1200] flex items-end justify-center sm:items-center sm:p-6"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="absolute inset-0 bg-[#040813]/55 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-[#0b151e]/55 backdrop-blur-sm" onClick={onClose} />
           <motion.div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
             initial={{ y: 60, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, opacity: 0 }}
             transition={{ type: "spring", stiffness: 420, damping: 36 }}

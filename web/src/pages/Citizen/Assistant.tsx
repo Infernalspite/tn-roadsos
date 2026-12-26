@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Bot, Mic, Send, Siren, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button, cx } from "../../components/common/ui";
 import { PlaceRow } from "../../components/emergency/parts";
 import { useReference } from "../../context/reference";
@@ -40,6 +41,17 @@ export default function Assistant() {
     } finally { setBusy(false); }
   };
 
+  // A question tapped on the home screen arrives as ?q= and is asked once.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("q");
+  const waiting = useRef("");
+  useEffect(() => {
+    if (!asked || waiting.current === asked) return;
+    waiting.current = asked;
+    setParams({}, { replace: true });
+    void ask(asked);
+  });
+
   const ideas = lang === "ta" ? ["விபத்து நடந்துள்ளது", "அருகில் மருத்துவமனை", "காவல் நிலையம்", "பஞ்சர் கடை", "என் உரிமைகள்"]
     : ["There is an accident", "Nearest hospital", "Police station", "Puncture shop", "Is treatment free?"];
 
@@ -69,7 +81,7 @@ export default function Assistant() {
 
       <div className="fixed inset-x-0 bottom-[5.25rem] z-[900] border-t border-line bg-bg px-3 py-2.5 after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-bg lg:bottom-0 lg:after:hidden">
         <div className="mx-auto max-w-2xl">
-          <div className="mb-2 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+          <div className="mb-2 flex gap-2 overflow-x-auto no-bar">
             {ideas.map(q => <button key={q} type="button" onClick={() => void ask(q)} className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-semibold hover:border-accent">{q}</button>)}
           </div>
           <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void ask(text); }}>

@@ -40,7 +40,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export function Card({ children, className, hover, ...rest }: { children: ReactNode; className?: string; hover?: boolean } & HTMLMotionProps<"div">) {
   return (
     <motion.div whileHover={hover ? { y: -3 } : undefined}
-      className={cx("rounded-[20px] border border-line bg-surface shadow-soft", hover && "transition-shadow hover:shadow-float", className)} {...rest}>
+      className={cx("rounded-[28px] border border-line bg-surface shadow-soft", hover && "transition-shadow hover:shadow-float", className)} {...rest}>
       {children}
     </motion.div>
   );

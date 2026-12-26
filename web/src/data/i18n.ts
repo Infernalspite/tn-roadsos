@@ -3,6 +3,15 @@
 export type Lang = "en" | "ta";
 
 const en = {
+  nav_home_sub: "Start here", nav_nearby_sub: "Hospitals, police", nav_assistant_sub: "Ask a question",
+  nav_reports_sub: "Track yours", nav_help_sub: "First aid, rights", nav_staff: "Staff", nav_open_sub: "Citizen screens",
+  arrange: "Arrange", arrange_done: "Done", arrange_hint: "Drag the tiles into your order, or use the arrow keys.", reset: "Reset",
+  search_hint: "Hospital, police station, town or screen", search_none: "Nothing matches that.",
+  drag_hint: "You can drag these cards", illustration: "Illustration, not a live vehicle",
+  about_title: "The right hospital, the first time",
+  about_body: "Send the spot once. TN RoadSOS picks a hospital that can treat the injury, keeps a second one ready, and lists the police and ambulance numbers nearby.",
+  example: "Example", example_q: "Bike accident near the bus stand. One person is bleeding.",
+  example_a: "Call 108 now. Then press SOS so the spot is sent to a hospital.", try_asking: "Try asking",
   tagline: "Every second counts. Every life matters.",
   hero_1: "Every second counts.", hero_2: "Every life matters.",
   hero_sub: "Report a road accident in one press. TN RoadSOS finds the hospital that can treat the injury, and tells you the next one if the first says no.",
@@ -56,12 +65,21 @@ const en = {
   otp_phone: "Mobile number", otp_send: "Get a demo code", otp_demo: "Demo only: no SMS is sent. Your code is {code}.",
   otp_code: "6-digit code", otp_verify: "Verify", otp_bad_phone: "Enter a 10-digit mobile number", otp_bad: "That code does not match",
   otp_done: "Saved on this phone only.", sign_out: "Sign out", theme: "Switch theme", language: "Language",
-  prototype: "Student prototype, not an official notice", back: "Back", close: "Close", search: "Search",
+  prototype: "Student prototype, not an official notice", public_demo: "Student demo. No ambulance will come. In a real emergency call", back: "Back", close: "Close", search: "Search",
 } as const;
 
 export type Key = keyof typeof en;
 
 const ta: Record<Key, string> = {
+  nav_home_sub: "இங்கே தொடங்கு", nav_nearby_sub: "மருத்துவமனை, காவல்", nav_assistant_sub: "கேள்வி கேள்",
+  nav_reports_sub: "உங்கள் புகார்", nav_help_sub: "முதலுதவி, உரிமை", nav_staff: "பணியாளர்", nav_open_sub: "பொதுமக்கள் பக்கம்",
+  arrange: "வரிசை மாற்று", arrange_done: "முடிந்தது", arrange_hint: "கட்டங்களை இழுத்து உங்கள் வரிசையில் வையுங்கள்.", reset: "பழைய வரிசை",
+  search_hint: "மருத்துவமனை, காவல் நிலையம், ஊர் அல்லது பக்கம்", search_none: "பொருந்தும் எதுவும் இல்லை.",
+  drag_hint: "இந்த அட்டைகளை இழுக்கலாம்", illustration: "விளக்கப் படம், உண்மையான வாகனம் அல்ல",
+  about_title: "முதல் முறையே சரியான மருத்துவமனை",
+  about_body: "இடத்தை ஒருமுறை அனுப்புங்கள். காயத்துக்குச் சிகிச்சை தரக்கூடிய மருத்துவமனையைத் தேர்ந்து, இன்னொன்றைத் தயாராக வைத்து, அருகிலுள்ள காவல், ஆம்புலன்ஸ் எண்களைக் காட்டும்.",
+  example: "எடுத்துக்காட்டு", example_q: "பேருந்து நிலையம் அருகே இருசக்கர விபத்து. ஒருவருக்கு இரத்தம் வருகிறது.",
+  example_a: "இப்போதே 108 அழையுங்கள். பிறகு SOS அழுத்தினால் இடம் மருத்துவமனைக்கு அனுப்பப்படும்.", try_asking: "கேட்டுப் பாருங்கள்",
   tagline: "ஒவ்வொரு வினாடியும் முக்கியம். ஒவ்வொரு உயிரும் முக்கியம்.",
   hero_1: "ஒவ்வொரு வினாடியும் முக்கியம்.", hero_2: "ஒவ்வொரு உயிரும் முக்கியம்.",
   hero_sub: "ஒரே அழுத்தத்தில் சாலை விபத்தைத் தெரிவிக்கலாம். காயத்திற்குச் சிகிச்சை அளிக்கக்கூடிய மருத்துவமனையையும், அது மறுத்தால் அடுத்ததையும் TN RoadSOS காட்டும்.",
@@ -115,7 +133,7 @@ const ta: Record<Key, string> = {
   otp_phone: "கைபேசி எண்", otp_send: "மாதிரிக் குறியீடு பெறு", otp_demo: "மாதிரி மட்டும்: SMS அனுப்பப்படாது. குறியீடு {code}.",
   otp_code: "6 இலக்கக் குறியீடு", otp_verify: "சரிபார்", otp_bad_phone: "10 இலக்க எண்ணை உள்ளிடவும்", otp_bad: "குறியீடு பொருந்தவில்லை",
   otp_done: "இந்தத் தொலைபேசியில் மட்டும் சேமிக்கப்பட்டது.", sign_out: "வெளியேறு", theme: "தோற்றம் மாற்று", language: "மொழி",
-  prototype: "மாணவர் முன்மாதிரி, அரசு அறிவிப்பு அல்ல", back: "பின்", close: "மூடு", search: "தேடு",
+  prototype: "மாணவர் முன்மாதிரி, அரசு அறிவிப்பு அல்ல", public_demo: "மாணவர் செய்முறை விளக்கம். ஆம்புலன்ஸ் வராது. உண்மையான அவசரத்தில் அழைக்கவும்:", back: "பின்", close: "மூடு", search: "தேடு",
 };
 
 export const UI: Record<Lang, Record<string, string>> = { en, ta };

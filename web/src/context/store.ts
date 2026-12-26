@@ -11,11 +11,12 @@ export interface Queued { lat: number; lon: number; t: number; note?: string; in
 interface Prefs {
   lang: Lang; sound: boolean; spot: Spot | null; reports: OwnReport[]; queue: Queued[]; family: string;
   phone: string; username: string;
+  order: Record<string, string[]>;  // tiles the person has rearranged
   set: (patch: Partial<Omit<Prefs, "set">>) => void;
 }
 
 export const usePrefs = create<Prefs>()(persist(
-  set => ({ lang: "en", sound: false, spot: null, reports: [], queue: [], family: "", phone: "", username: "",
+  set => ({ lang: "en", sound: false, spot: null, reports: [], queue: [], family: "", phone: "", username: "", order: {},
     set: patch => set(patch) }),
   { name: "rs.prefs" },
 ));
@@ -61,8 +62,11 @@ export function chime(tone: Tone = "info") {
   } catch { /* no audio here */ }
 }
 
-interface Ui { sos: boolean; place: boolean; openSos: () => void; closeSos: () => void; setPlacePicker: (open: boolean) => void }
+interface Ui {
+  sos: boolean; place: boolean; search: boolean; openSos: () => void; closeSos: () => void;
+  setPlacePicker: (open: boolean) => void; setSearch: (open: boolean) => void;
+}
 export const useUi = create<Ui>(set => ({
-  sos: false, place: false,
-  openSos: () => set({ sos: true }), closeSos: () => set({ sos: false }), setPlacePicker: place => set({ place }),
+  sos: false, place: false, search: false,
+  openSos: () => set({ sos: true }), closeSos: () => set({ sos: false }), setPlacePicker: place => set({ place }), setSearch: search => set({ search }),
 }));

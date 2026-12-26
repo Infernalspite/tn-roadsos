@@ -1,4 +1,5 @@
 """The local server behind the citizen, controller and hospital dashboards."""
+import asyncio
 import gzip
 import http.client
 import json
@@ -10,7 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import run
-from firstdoor import data, live, public, store
+from firstdoor import data, hosted, live, public, store
 from tests import sample_region
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -433,6 +434,62 @@ class NewScreens(Base):
         self.assertEqual(self.get("/api/state")[0], 401)
         for path in ("/assets/../index.html", "/assets/missing.js", "/secret.txt"):
             self.assertEqual(self.get(path)[0], 404, path)
+
+
+class Hosted(Base):
+    """The public demo behind a host's HTTPS proxy: one async app answers every address."""
+
+    def setUp(self):
+        super().setUp()
+        self.site = hosted.asgi_for(self.app)
+
+    def ask(self, method, target, payload=None, headers=(), body=b""):
+        path, _, query = target.partition("?")
+        sent = {"host": "demo.example", **{k.lower(): v for k, v in dict(headers).items()}}
+        if payload is not None:
+            body, sent["content-type"] = json.dumps(payload).encode(), "application/json"
+        scope = {"type": "http", "method": method, "path": path, "query_string": query.encode(),
+                 "headers": [(k.encode(), v.encode()) for k, v in sent.items()]}
+        coming, out = [{"type": "http.request", "body": body}], []
+
+        async def receive():
+            return coming.pop(0)
+
+        async def send(message):
+            out.append(message)
+
+        asyncio.run(self.site(scope, receive, send))
+        replied = {k.decode(): v.decode() for k, v in out[0]["headers"]}
+        return out[0]["status"], replied, out[1]["body"]
+
+    def test_a_rewritten_address_reaches_the_page_that_was_asked_for(self):
+        status, headers, body = self.ask("GET", "/api/index?__path=api%2Foverview")
+        self.assertEqual((status, "ambulances" in json.loads(body)), (200, True))
+        self.assertEqual(headers["x-robots-tag"], "noindex")
+        self.assertEqual(headers["cache-control"], "no-store")
+        self.assertEqual(hosted.original_target("/api/index?__path=api/mine&id=I1&token=a%2Bb"),
+                         "/api/mine?id=I1&token=a%2Bb")
+        self.assertEqual(hosted.original_target("/api/index?__path="), "/")
+        self.assertEqual(hosted.original_target("/api/overview"), "/api/overview")
+
+    def test_buttons_work_from_the_same_site_only_and_the_cookie_is_https_only(self):
+        who = {"username": "boss", "password": PASSWORD}
+        status, headers, _ = self.ask("POST", "/api/login", who, {"Origin": "https://demo.example"})
+        self.assertEqual(status, 200)
+        self.assertIn("Secure", headers["set-cookie"])
+        for origin in ("https://evil.example", "http://localhost", "http://demo.example"):
+            self.assertEqual(self.ask("POST", "/api/login", who, {"Origin": origin})[0], 403, origin)
+
+    def test_the_flood_limit_counts_each_visitor_the_proxy_names(self):
+        def send(address, n):
+            return self.ask("POST", "/api/report", {"lat": 13.0 + n / 50, "lon": 80.2},
+                            {"X-Forwarded-For": address})[0]
+
+        self.assertEqual([send("9.9.9.9", n) for n in range(9)].count(429), 3)
+        self.assertEqual(send("8.8.8.8", 9), 200)
+
+    def test_an_oversized_upload_is_refused(self):
+        self.assertEqual(self.ask("POST", "/api/report", body=b"x" * (live.MAX_BODY + 1))[0], 413)
 
 
 class Languages(unittest.TestCase):
